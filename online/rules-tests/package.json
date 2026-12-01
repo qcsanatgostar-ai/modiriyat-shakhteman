@@ -5,7 +5,7 @@
   "description": "Dev-only tests for online/firestore.rules using the Firestore emulator",
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-sakhteman \"node --test rules.test.mjs\""
+    "test": "cp ../firestore.rules firestore.rules && firebase emulators:exec --only firestore --project demo-sakhteman \"node --test rules.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
