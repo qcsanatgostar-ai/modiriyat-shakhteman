@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>مدیریت ساختمان</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    direction: rtl; text-align: right;
+    font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    background: #f3f5f9; color: #1f2937;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    background: #fff; border-radius: 16px; padding: 36px 40px; max-width: 460px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.08); text-align: center;
+  }
+  .icon { font-size: 54px; line-height: 1; margin-bottom: 12px; color: #9ca3af; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  p { font-size: 15px; line-height: 1.9; margin: 0 0 8px; color: #4b5563; }
+  button {
+    margin-top: 18px; font-family: inherit; font-size: 16px; font-weight: bold;
+    background: #2563eb; color: #fff; border: 0; border-radius: 10px;
+    padding: 12px 34px; cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #93c5fd; cursor: default; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">&#x26A0;</div>
+    <h1>اتصال به اینترنت برقرار نیست</h1>
+    <p>برنامه مدیریت ساختمان برای نمایش و ذخیره اطلاعات به اینترنت نیاز دارد.</p>
+    <p>لطفاً اتصال اینترنت را بررسی کنید و سپس دکمه زیر را بزنید.</p>
+    <button id="retry" type="button">تلاش دوباره</button>
+  </div>
+<script>
+  var btn = document.getElementById('retry');
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    btn.textContent = 'در حال اتصال…';
+    if (window.desktopApp) window.desktopApp.retry();
+    setTimeout(function () { btn.disabled = false; btn.textContent = 'تلاش دوباره'; }, 8000);
+  });
+  window.addEventListener('online', function () { if (window.desktopApp) window.desktopApp.retry(); });
+</script>
+</body>
+</html>

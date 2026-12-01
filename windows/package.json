@@ -1,0 +1,50 @@
+{
+  "name": "modiriat-sakhteman",
+  "productName": "مدیریت ساختمان",
+  "version": "1.0.0",
+  "description": "برنامه ویندوز مدیریت ساختمان (متصل به نسخه آنلاین)",
+  "author": "Sanat Gostar",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ir.almas8.sakhteman.desktop",
+    "productName": "مدیریت ساختمان",
+    "executableName": "ModiriatSakhteman",
+    "artifactName": "ModiriatSakhteman-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "مدیریت ساختمان",
+      "uninstallDisplayName": "مدیریت ساختمان",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
