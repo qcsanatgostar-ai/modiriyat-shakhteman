@@ -47,6 +47,8 @@ nav.side{width:220px;flex-shrink:0;background:var(--nav);color:#fff;padding:24px
 .side button.active{background:var(--card);color:var(--ink);opacity:1;font-weight:700}
 .side .mobonly{display:none}
 .side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:0 8px}
+.ver{font-size:12px;color:var(--muted);text-align:center;margin:18px 0 0;opacity:.8}
+.netbar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:98;width:min(560px,94vw);background:var(--warn);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:10px;padding:8px 14px;font-size:13px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 main{flex:1;padding:28px 32px 60px;max-width:1150px;min-width:0}
 h2{font-size:24px;margin:0 0 4px;font-weight:800}
 .sub{color:var(--muted);margin:0 0 22px}
@@ -63,7 +65,7 @@ h3{font-size:17px;margin:0 0 12px;font-weight:700}
 .neg{color:var(--debt)}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .field{margin-bottom:12px}
-input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input[type=text],input[type=number],input[type=password],input[type=email],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>.field{flex:1;min-width:140px}
 .btn{background:var(--brand);color:#fff;touch-action:manipulation;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;font-weight:700}
@@ -153,11 +155,13 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
   nav.side::-webkit-scrollbar{display:none}
   .side h1{display:none}.side .foot{display:none}.side .mobonly{display:block}
   .side button{white-space:nowrap;flex-shrink:0;padding:7px 12px;font-size:14px}
-  input[type=text],select,textarea{font-size:16px}
+  input[type=text],input[type=password],input[type=email],select,textarea{font-size:16px}
   .win{min-width:78px}
   main{padding:18px 14px}
   .stats{grid-template-columns:1fr 1fr;gap:10px}.stat b{font-size:19px}.grid2{grid-template-columns:1fr}.panel{padding:14px}h2{font-size:21px}
 }
+@media (max-width:420px){.vboard{padding:14px 16px}.vboard b{font-size:23px}.vboard .sec b{font-size:17px}.stat b{font-size:17px}}
+.stat b,.vboard b{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.win:hover{transform:none}}
 @media print{
   nav.side,.noprint,.toast,.warnbar{display:none!important}
@@ -192,6 +196,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     </div>
     <div id="aMsg" hidden><h2 id="aMsgTitle"></h2><p class="sub" id="aMsgText"></p><div id="aMsgBtn"></div></div>
     <p class="autherr" id="aErr"></p>
+    <p class="ver appver" style="margin-top:10px"></p>
   </div>
 </div>
 
@@ -214,6 +219,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <div class="vtop"><h3>گزارش ماهانه صندوق</h3><select id="vRpP" onchange="renderViewer()"></select></div>
     <div id="vRep"></div>
   </section>
+  <p class="ver appver"></p>
 </div>
 
 <div class="app" id="adminApp" hidden>
@@ -226,9 +232,9 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <button data-view="payments">دریافتی‌ها</button>
     <button data-view="report">گزارش صندوق</button>
     <button data-view="users">کاربران</button>
-    <button class="mobonly" onclick="logout()">خروج</button>
     <button data-view="settings">تنظیمات و پشتیبان</button>
-    <div class="foot"><div class="navuser" id="navUser"></div><div id="syncState">در حال اتصال…</div><button onclick="logout()" style="padding:6px 0;margin-top:8px;font-size:13px">خروج از حساب</button></div>
+    <button class="mobonly" onclick="logout()">خروج</button>
+    <div class="foot"><div class="navuser" id="navUser"></div><div id="syncState">در حال اتصال…</div><button onclick="logout()" style="padding:6px 0;margin-top:8px;font-size:13px">خروج از حساب</button><div class="appver" style="margin-top:6px"></div></div>
   </nav>
 
   <main>
@@ -243,9 +249,9 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
         </div>
         <div class="panel">
           <h3>بدهکاران</h3>
-          <div id="debtors"></div>
+          <div id="debtors" class="tablewrap"></div>
           <h3 style="margin-top:22px">قبض‌های پرداخت‌نشده</h3>
-          <div id="dashBills"></div>
+          <div id="dashBills" class="tablewrap"></div>
         </div>
       </div>
     </section>
@@ -433,6 +439,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
           <button class="btn danger" onclick="resetAll()">پاک کردن کامل</button>
         </div>
       </div>
+      <p class="ver appver"></p>
     </section>
   </main>
 </div>
@@ -454,10 +461,11 @@ try{
     signOut:auth.signOut,sendPasswordResetEmail:auth.sendPasswordResetEmail,getFirestore:fs.getFirestore,doc:fs.doc,getDoc:fs.getDoc,
     setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,collection:fs.collection,onSnapshot:fs.onSnapshot};
   window.dispatchEvent(new Event('fb-ready'));
-}catch(e){console.error(e)}
+}catch(e){console.error(e);window.dispatchEvent(new Event('fb-fail'))}
 </script>
 <script>
 /* ---------- helpers ---------- */
+const APP_VERSION='۱.۰';
 const KEY='modiriat_sakhteman_v1';
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const CATS=['نظافت','سرویس آسانسور','قبض برق مشاع','قبض آب','قبض گاز','تعمیرات','نگهبانی / سرایداری','باغبانی','خرید لوازم','سایر'];
@@ -499,7 +507,15 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 
 /* ---------- storage ---------- */
 function blank(){return{settings:{name:'ساختمان من',opening:0,round:1000,lastBackup:null},units:[],debits:[],payments:[],expenses:[],incomes:[],charges:[]}}
-function fromData(d){return Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings||{})})}
+function normNums(d){
+  // older backups may hold numbers as text; coerce so sums never become string concatenation
+  const n=v=>{const x=Number(v);return isFinite(x)?x:num(v)};
+  ['debits','payments','expenses','incomes','charges'].forEach(a=>{if(!Array.isArray(d[a]))d[a]=[];d[a].forEach(x=>{if(x&&'amount' in x&&typeof x.amount!=='number')x.amount=n(x.amount);if(x&&'total' in x&&typeof x.total!=='number')x.total=n(x.total);if(x&&!Array.isArray(x.unitIds)&&(a==='charges'||a==='expenses'))x.unitIds=[]})});
+  if(!Array.isArray(d.units))d.units=[];
+  if(typeof d.settings.opening!=='number')d.settings.opening=n(d.settings.opening);
+  return d;
+}
+function fromData(d){return normNums(Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings||{})}))}
 let S=blank();
 
 /* ---------- storage ---------- */
@@ -520,7 +536,7 @@ function fromDocs(r){
   if(r['meta/settings'])d.settings=Object.assign(blank().settings,r['meta/settings'].settings||{});
   if(r['meta/units'])d.units=(r['meta/units'].units||[]).map(x=>({...x}));
   Object.keys(r).filter(k=>k.startsWith('months/')).sort().forEach(k=>{const m=r[k];['debits','payments','expenses','incomes','charges'].forEach(a=>(m[a]||[]).forEach(x=>d[a].push(JSON.parse(JSON.stringify(x)))))});
-  return d;
+  return normNums(d);
 }
 async function retry(fn){try{return await fn()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*900));return await fn()}throw e}}
 async function flush(){
@@ -530,6 +546,8 @@ async function flush(){
 }
 function save(){
   if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
+  // never write before the data has fully loaded (would overwrite real data with blanks), and only admins write
+  if(!loaded||ROLE!=='admin'){toast('هنوز اطلاعات کامل بارگذاری نشده؛ چند لحظه بعد دوباره امتحان کنید.');return}
   saving++;setSync('saving');
   saveQ=saveQ.then(flush).then(()=>setSync('ok')).catch(e=>setSync('error',e)).finally(()=>{saving--;if(!saving&&pendingRemote){pendingRemote=false;applyRemote()}});
 }
@@ -544,12 +562,12 @@ function setSync(st,e){
   if(el)el.textContent=st==='saving'?'در حال ذخیره…':st==='ok'?'همه تغییرات آنلاین ذخیره شد.':st==='local'?'':'ذخیره نشد.';
   let b=$('offbar');
   if(st==='error'){
-    const quota=e&&e.code==='quota_exceeded';
+    const quota=e&&/quota|resource-exhausted/.test(e.code||''),denied=e&&e.code==='permission-denied';
     if(!b){b=document.createElement('div');b.id='offbar';b.className='warnbar';b.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100;width:min(560px,94vw);box-shadow:0 4px 20px rgba(0,0,0,.25)';document.body.appendChild(b)}
-    b.innerHTML='<span>'+(quota?'فضای ذخیره‌سازی پر شده؛ آخرین تغییرات ذخیره نشد.':'آخرین تغییرات ذخیره نشد. اتصال اینترنت را بررسی کنید.')+'</span><button class="btn sm" onclick="save()">دوباره امتحان کن</button>';
+    b.innerHTML='<span>'+(quota?'سهمیه یا فضای ذخیره‌سازی پر شده؛ آخرین تغییرات ذخیره نشد.':denied?'این حساب اجازه ذخیره تغییرات را ندارد. با مدیر اصلی ساختمان تماس بگیرید.':'آخرین تغییرات ذخیره نشد. اتصال اینترنت را بررسی کنید.')+'</span><button class="btn sm" onclick="save()">دوباره امتحان کن</button>';
   }else if(b&&st==='ok')b.remove();
 }
-let unsubs=[];
+let unsubs=[],roleUnsub=null;
 function watch(col){
   const u=DB.collection(col).onSnapshot(snap=>{
     Object.keys(remote).filter(k=>k.startsWith(col+'/')).forEach(k=>delete remote[k]);
@@ -558,11 +576,11 @@ function watch(col){
     if(ready.meta&&ready.months){if(!loaded){loaded=true;$('loading').style.display='none';setSync('ok')}applyRemote()}
   },err=>{
     if(err&&err.code==='permission-denied'){authMsg('دسترسی ندارید','دسترسی این حساب برداشته شده. با مدیر ساختمان تماس بگیرید.',true);return}
-    setTimeout(()=>{if(DB)unsubs.push(watch(col))},3000);
+    setTimeout(()=>{if(DB)watch(col)},3000);
   });
   unsubs.push(u);return u;
 }
-function stopWatch(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];DB=null;remote={};synced={};ready={meta:false,months:false};loaded=false;S=blank()}
+function stopWatch(){if(roleUnsub){try{roleUnsub()}catch(e){}roleUnsub=null}unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];DB=null;remote={};synced={};ready={meta:false,months:false};loaded=false;S=blank()}
 
 /* ---------- Firebase: sign-in and roles ---------- */
 let FBAPP=null,AUTH=null,FS=null,ROLE=null,ME=null,settingUp=false,usersUnsub=null,USERS=[],OWNER=null;
@@ -589,15 +607,15 @@ function authErr(e){
   if(c.includes('weak-password'))return 'رمز باید حداقل ۶ حرف باشد.';
   if(c.includes('invalid-email'))return 'ایمیل درست نیست.';
   if(c.includes('too-many-requests'))return 'تعداد تلاش‌ها زیاد بوده. چند دقیقه بعد دوباره امتحان کنید.';
-  if(c.includes('network'))return 'اتصال اینترنت برقرار نیست.';
+  if(c.includes('network')||c==='unavailable'||c==='deadline-exceeded')return 'اتصال اینترنت برقرار نیست یا سرور در دسترس نیست. اتصال را بررسی کنید.';
   if(c.includes('permission-denied'))return 'اجازه این کار را ندارید.';
-  return 'خطا: '+(c||e&&e.message||'نامشخص');
+  return 'خطای پیش‌بینی‌نشده ('+(c||e&&e.message||'نامشخص')+'). دوباره امتحان کنید.';
 }
 async function connect(){
   const cfg=window.FIREBASE_CONFIG;
   if(!cfg||!cfg.apiKey){authMsg('برنامه هنوز تنظیم نشده','تنظیمات Firebase در فایل config.js قرار نگرفته. طبق راهنما آن را اضافه کنید.');$('aMsgBtn').innerHTML='';return}
   if(!window.FB){
-    const ok=await Promise.race([new Promise(r=>addEventListener('fb-ready',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(!!window.FB),15000))]);
+    const ok=await Promise.race([new Promise(r=>addEventListener('fb-ready',()=>r(true),{once:true})),new Promise(r=>addEventListener('fb-fail',()=>r(false),{once:true})),new Promise(r=>setTimeout(()=>r(!!window.FB),15000))]);
     if(!ok){authMsg('اتصال برقرار نشد','برای باز کردن برنامه اینترنت لازم است. اتصال را بررسی کنید.');return}
   }
   FBAPP=FB.initializeApp(cfg);AUTH=FB.getAuth(FBAPP);AUTH.languageCode='fa';FS=FB.getFirestore(FBAPP);
@@ -616,10 +634,15 @@ async function onAuth(user){
   try{
     const r=await FB.getDoc(FB.doc(FS,'roles/'+user.uid));
     if(r.exists()){ROLE=r.data().role;name=r.data().name||name}
-    if(owner===user.uid)ROLE='admin';
-  }catch(e){}
+  }catch(e){if(owner!==user.uid&&e&&e.code!=='permission-denied'){authMsg('اتصال برقرار نشد',authErr(e));return}}
+  if(owner===user.uid)ROLE='admin';
   if(ROLE!=='admin'&&ROLE!=='viewer'){authMsg('دسترسی ندارید','این حساب اجازه دیدن اطلاعات ساختمان را ندارد. با مدیر ساختمان تماس بگیرید.',true);return}
   DB=fsAdapter();watch('meta');watch('months');
+  if(owner!==user.uid){
+    // if the main admin changes this account's access, apply it right away
+    const myRole=ROLE;
+    roleUnsub=FB.onSnapshot(FB.doc(FS,'roles/'+user.uid),d=>{const nr=d.exists()?d.data().role:null;if(nr!==myRole&&ME===user)onAuth(user)},()=>{});
+  }
   if(ROLE==='admin'){
     $('navUser').textContent=name;
     usersUnsub=FB.onSnapshot(FB.collection(FS,'roles'),q=>{USERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{});
@@ -679,16 +702,18 @@ function renderUsers(){
   $('usersList').innerHTML=us.length?`<table><thead><tr><th>نام</th><th>ایمیل</th><th>دسترسی</th><th></th></tr></thead><tbody>${us.map(u=>{
     const self=ME&&u.uid===ME.uid,owner=u.uid===OWNER;
     return `<tr><td>${esc(u.name)}${self?' <span class="roleb">شما</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.email)}</td>
-    <td>${owner?'<span class="roleb">مدیر اصلی</span>':`<select onchange="setRole('${u.uid}',this.value)" style="width:auto">${['viewer','admin','disabled'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`}</td>
-    <td><button class="link" onclick="resetFor('${esc(u.email)}')">ارسال ایمیل تغییر رمز</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز کاربری ساخته نشده.</div>';
+    <td>${owner?'<span class="roleb">مدیر اصلی</span>':self?`<span class="roleb">${ROLE_LABEL[u.role]||esc(u.role)}</span>`:`<select onchange="setRole('${u.uid}',this.value)" style="width:auto">${['viewer','admin','disabled'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`}</td>
+    <td><button class="link" onclick="resetFor('${esc(u.uid)}')">ارسال ایمیل تغییر رمز</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز کاربری ساخته نشده.</div>';
 }
 async function setRole(uid,role){
   const u=USERS.find(x=>x.uid===uid);
+  if(!u||uid===OWNER||(ME&&uid===ME.uid)){renderUsers();return}
   if(role==='disabled'&&!await ask('دسترسی '+(u?u.name:'')+' قطع شود؟ دیگر نمی‌تواند وارد برنامه شود.')){renderUsers();return}
   const body=Object.fromEntries(Object.entries({...u,role}).filter(([k])=>k!=='uid'));
   try{await FB.setDoc(FB.doc(FS,'roles/'+uid),body);toast('دسترسی تغییر کرد')}catch(e){say(authErr(e));renderUsers()}
 }
-async function resetFor(email){
+async function resetFor(id){
+  const u=USERS.find(x=>x.uid===id),email=u&&u.email;if(!email){say('ایمیل این کاربر ثبت نشده.');return}
   if(!await ask('لینک تغییر رمز به '+email+' فرستاده شود؟'))return;
   try{await FB.sendPasswordResetEmail(AUTH,email);toast('ایمیل فرستاده شد')}catch(e){say(authErr(e))}
 }
@@ -748,15 +773,22 @@ function fundMoves(){
   S.expenses.filter(e=>e.paid).forEach(e=>m.push({date:e.paidDate||e.date,amount:-e.amount,desc:e.category+(e.desc?' – '+e.desc:''),kind:'out'}));
   return m.sort((a,b)=>a.date.localeCompare(b.date));
 }
-function fundBalance(){return S.settings.opening+fundMoves().reduce((a,x)=>a+x.amount,0)}
+function fundBalance(){return num(S.settings.opening)+fundMoves().reduce((a,x)=>a+x.amount,0)}
 function split(total,units,method){
   const w=units.map(u=>method==='area'?num(u.area):method==='people'?num(u.people):1);
   const sum=w.reduce((a,b)=>a+b,0); if(sum<=0) return null;
   const r=+S.settings.round||1;
-  const out=w.map(x=>Math.round(total*x/sum/r)*r);
-  const diff=total-out.reduce((a,b)=>a+b,0);
-  if(diff){const i=out.indexOf(Math.max(...out));out[i]+=diff}
-  return out;
+  // largest-remainder method in steps of the rounding unit: shares are never negative and always add up to the total
+  const steps=Math.floor(total/r+1e-9);
+  const exact=w.map(x=>steps*x/sum);
+  const out=exact.map(x=>Math.floor(x+1e-9));
+  const left=steps-out.reduce((a,b)=>a+b,0);
+  const order=exact.map((x,i)=>[x-out[i],w[i],i]).sort((a,b)=>(b[0]-a[0])||(b[1]-a[1])||(a[2]-b[2]));
+  for(let k=0;k<left;k++)out[order[k%order.length][2]]++;
+  const res=out.map(x=>x*r);
+  const rest=Math.round((total-steps*r)*100)/100;
+  if(rest){const i=w.indexOf(Math.max(...w));res[i]+=rest}
+  return res;
 }
 function periodsList(){
   const set=new Set([per(today())]);
@@ -871,7 +903,7 @@ function renderReport(selId='rpPeriod',target='reportBody'){
   const p=sel.value;
   $('rpTitle').textContent=S.settings.name+' – گزارش '+perLabel(p);
   const moves=fundMoves();
-  const before=S.settings.opening+moves.filter(m=>per(m.date)<p).reduce((a,m)=>a+m.amount,0);
+  const before=num(S.settings.opening)+moves.filter(m=>per(m.date)<p).reduce((a,m)=>a+m.amount,0);
   const inMonth=moves.filter(m=>per(m.date)===p);
   const unitIn=S.payments.filter(x=>per(x.date)===p).reduce((a,x)=>a+x.amount,0);
   const otherIn=S.incomes.filter(x=>per(x.date)===p).reduce((a,x)=>a+x.amount,0);
@@ -1107,10 +1139,16 @@ async function resetAll(){
   renderAll();
   picker('chUnits');picker('exUnits');
   // refresh unit pickers whenever units change
-  const _r=renderAll;renderAll=function(){_r();const a=[...$('chUnits').querySelectorAll('input')].length,b=S.units.length;if(a!==b){picker('chUnits');picker('exUnits')}};
+  const sig=()=>sortedUnits().map(u=>u.id+':'+u.no).join('|');let lastSig=sig();
+  const _r=renderAll;renderAll=function(){_r();const s=sig();if(s!==lastSig){lastSig=s;picker('chUnits');picker('exUnits');chargePreview();expensePreview()}};
+  document.querySelectorAll('.appver').forEach(e=>e.textContent='نسخه '+APP_VERSION);
+  // online/offline indicator and leave-page warning while saving
+  const net=()=>{let b=$('netbar');if(navigator.onLine){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='netbar';b.className='netbar';document.body.appendChild(b)}b.textContent='اینترنت قطع است. تغییرات بعد از وصل شدن اینترنت ذخیره می‌شود؛ تا آن موقع برنامه را نبندید.'};
+  addEventListener('online',net);addEventListener('offline',net);net();
+  addEventListener('beforeunload',e=>{if(saving>0){e.preventDefault();e.returnValue=''}});
   chargePreview();
   connect();
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
 })();
 </script>
 </body>
