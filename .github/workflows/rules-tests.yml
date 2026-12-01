@@ -1,0 +1,24 @@
+name: آزمایش قوانین امنیتی
+on:
+  pull_request:
+    paths: ['online/firestore.rules', 'online/rules-tests/**', '.github/workflows/rules-tests.yml']
+  push:
+    branches: [main]
+    paths: ['online/firestore.rules', 'online/rules-tests/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: online/rules-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci
+      - run: npm test
