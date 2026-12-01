@@ -1,50 +1,168 @@
 rules_version = '2';
-// قوانین امنیتی پایگاه داده برنامه مدیریت ساختمان — نسخه ۱.۰
+// قوانین امنیتی پایگاه داده برنامه مدیریت ساختمان — نسخه ۲.۰ (چندساختمانی)
+//
+// Security model (see docs/multi-building-spec.md):
+// - Every building lives under buildings/{bid}. The member doc
+//   buildings/{bid}/members/{uid} is the ONLY source of authority.
+// - role 'admin' reads and writes, 'viewer' only reads, 'disabled' gets nothing.
+// - users/{uid}/buildings/{bid} is only a directory hint, never authority.
+// - Anything not matched below is denied (no legacy top-level paths in v2).
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------- helpers ----------
     function signedIn() { return request.auth != null; }
-    function ownerDoc() { return /databases/$(database)/documents/config/owner; }
-    function roleDoc() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
-    function ownerUid() { return get(ownerDoc()).data.uid; }
-    function isOwner() { return signedIn() && exists(ownerDoc()) && ownerUid() == request.auth.uid; }
-    function role() { return exists(roleDoc()) ? get(roleDoc()).data.role : ''; }
-    function isAdmin() { return isOwner() || (signedIn() && role() == 'admin'); }
-    function isMember() { return isAdmin() || (signedIn() && role() == 'viewer'); }
-    function validRole() {
-      return request.resource.data.role in ['admin', 'viewer', 'disabled']
-        && (!('name' in request.resource.data) || request.resource.data.name is string)
-        && (!('email' in request.resource.data) || request.resource.data.email is string);
+    function me() { return request.auth.uid; }
+    function bPath(bid) { return /databases/$(database)/documents/buildings/$(bid); }
+    function mPath(bid, uid) { return /databases/$(database)/documents/buildings/$(bid)/members/$(uid); }
+    function iPath(bid, code) { return /databases/$(database)/documents/buildings/$(bid)/invites/$(code); }
+
+    // role of a uid in a building, '' when there is no member doc
+    // (exists + get on the same path are cached and count once)
+    function roleOf(bid, uid) {
+      return exists(mPath(bid, uid)) ? get(mPath(bid, uid)).data.role : '';
+    }
+    function isAdmin(bid) { return signedIn() && roleOf(bid, me()) == 'admin'; }
+    function isMember(bid) { return signedIn() && roleOf(bid, me()) in ['admin', 'viewer']; }
+    // owner uid of an existing building (errors -> deny if it does not exist)
+    function ownerOf(bid) { return get(bPath(bid)).data.ownerUid; }
+
+    function isStr(v, maxLen) { return v is string && v.size() <= maxLen; }
+    function codeOk(c) { return c is string && c.matches('^[A-Za-z0-9_-]{20,64}$'); }
+
+    function validBuilding(d) {
+      return d.keys().hasAll(['name', 'ownerUid', 'created'])
+        && d.keys().hasOnly(['name', 'ownerUid', 'created', 'migratedFrom'])
+        && isStr(d.name, 200) && d.name.size() > 0
+        && d.ownerUid is string && d.ownerUid.matches('^[^/]{1,128}$')
+        && d.created is number
+        && (!('migratedFrom' in d) || d.migratedFrom == 'legacy');
+    }
+    function validMember(d) {
+      return d.keys().hasAll(['role', 'name', 'email', 'created'])
+        && d.keys().hasOnly(['role', 'name', 'email', 'created', 'inviteCode'])
+        && d.role in ['admin', 'viewer', 'disabled']
+        && isStr(d.name, 200) && isStr(d.email, 320)
+        && d.created is number
+        && (!('inviteCode' in d) || codeOk(d.inviteCode));
+    }
+    function validInvite(d) {
+      return d.keys().hasAll(['role', 'createdBy', 'created', 'expires'])
+        && d.keys().hasOnly(['role', 'createdBy', 'created', 'expires'])
+        && d.role in ['admin', 'viewer']
+        && d.createdBy == me()
+        && d.created is number
+        && d.expires is number
+        && d.expires > request.time.toMillis()
+        // at most 31 days ahead (default in the app is 7 days)
+        && d.expires <= request.time.toMillis() + 31 * 24 * 60 * 60 * 1000;
+    }
+    function validDir(d) {
+      return d.keys().hasAll(['name', 'role', 'added'])
+        && d.keys().hasOnly(['name', 'role', 'added'])
+        && isStr(d.name, 200)
+        && d.role in ['admin', 'viewer', 'disabled']
+        && d.added is number;
+    }
+    // app data bodies (same shape as v1): meta/settings {settings: map}, meta/units {units: list},
+    // months/{id} {debits, payments, expenses, incomes, charges: lists}
+    function validMeta(docId, d) {
+      return (docId == 'settings' && d.keys().hasOnly(['settings']) && d.get('settings', {}) is map)
+        || (docId == 'units' && d.keys().hasOnly(['units']) && d.get('units', []) is list);
+    }
+    function validMonth(d) {
+      return d.keys().hasOnly(['debits', 'payments', 'expenses', 'incomes', 'charges'])
+        && d.get('debits', []) is list && d.get('payments', []) is list
+        && d.get('expenses', []) is list && d.get('incomes', []) is list
+        && d.get('charges', []) is list;
     }
 
-    // who the main admin is: readable before sign-in (the app needs it to show the right screen),
-    // created only once on first setup, never changed afterwards
-    match /config/owner {
-      allow read: if true;
-      allow create: if signedIn() && !exists(ownerDoc()) && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
+    // ---------- buildings ----------
+    match /buildings/{bid} {
+      // the owner can always read their own building (e.g. right after creating it)
+      allow get: if signedIn()
+        && ((resource != null && resource.data.ownerUid == me()) || isMember(bid));
+      allow list: if false;
+      allow create: if signedIn()
+        && bid.matches('^[A-Za-z0-9]{20}$')
+        && validBuilding(request.resource.data)
+        && request.resource.data.ownerUid == me();
+      allow update: if signedIn()
+        && validBuilding(request.resource.data)
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.get('migratedFrom', null) == resource.data.get('migratedFrom', null)
+        && (
+          // rename only: any admin (or the owner)
+          (request.resource.data.ownerUid == resource.data.ownerUid
+            && (resource.data.ownerUid == me() || isAdmin(bid)))
+          // ownership transfer: only the owner, only to an existing admin member
+          || (resource.data.ownerUid == me()
+            && request.resource.data.ownerUid != resource.data.ownerUid
+            && roleOf(bid, request.resource.data.ownerUid) == 'admin')
+        );
+      allow delete: if false;
+
+      // ---------- members (the only source of authority) ----------
+      match /members/{uid} {
+        allow get: if signedIn() && (me() == uid || isAdmin(bid));
+        allow list: if isAdmin(bid);
+        allow create: if signedIn() && validMember(request.resource.data) && (
+          // (a) owner creates own admin doc right after creating the building
+          (me() == uid && request.resource.data.role == 'admin' && ownerOf(bid) == uid)
+          // (b) an admin adds someone else (never the owner)
+          || (me() != uid && isAdmin(bid) && uid != ownerOf(bid))
+          // (c) self-join with a valid, unexpired invite of this building and the same role
+          || (me() == uid
+            && 'inviteCode' in request.resource.data
+            && exists(iPath(bid, request.resource.data.inviteCode))
+            && get(iPath(bid, request.resource.data.inviteCode)).data.role == request.resource.data.role
+            && request.time.toMillis() < get(iPath(bid, request.resource.data.inviteCode)).data.expires)
+        );
+        allow update: if signedIn() && validMember(request.resource.data) && (
+          // an admin changes someone else, never self and never the owner
+          (me() != uid && isAdmin(bid) && uid != ownerOf(bid))
+          // a no-op rewrite of one's own doc (safe retry of a setDoc); cannot change anything
+          || (me() == uid && request.resource.data == resource.data)
+        );
+        allow delete: if signedIn() && uid != ownerOf(bid) && (
+          isAdmin(bid)
+          // leave the building; a disabled member cannot delete itself (it could rejoin)
+          || (me() == uid && resource.data.role in ['admin', 'viewer'])
+        );
+      }
+
+      // ---------- invites (the code is the secret) ----------
+      match /invites/{code} {
+        allow get: if signedIn();
+        allow list: if isAdmin(bid);
+        allow create: if isAdmin(bid) && codeOk(code) && validInvite(request.resource.data);
+        allow update: if false;
+        allow delete: if isAdmin(bid);
+      }
+
+      // ---------- building data ----------
+      match /meta/{docId} {
+        allow read: if isMember(bid);
+        allow create, update: if isAdmin(bid) && validMeta(docId, request.resource.data);
+        allow delete: if isAdmin(bid) && docId in ['settings', 'units'];
+      }
+      match /months/{docId} {
+        allow read: if isMember(bid);
+        allow create, update: if isAdmin(bid) && docId.size() <= 32 && validMonth(request.resource.data);
+        allow delete: if isAdmin(bid);
+      }
     }
-    // access level of each account
-    match /roles/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      // admins manage other accounts; nobody can change their own access
-      // and only the main admin may touch the main admin's entry
-      allow create: if validRole() && (
-        isOwner()
-        || (isAdmin() && uid != request.auth.uid && uid != ownerUid()));
-      allow update: if validRole() && isAdmin() && uid != request.auth.uid
-        && (!exists(ownerDoc()) || uid != ownerUid());
-      allow delete: if isAdmin() && uid != request.auth.uid
-        && (!exists(ownerDoc()) || uid != ownerUid());
+
+    // ---------- directory: which buildings a user belongs to (hint only) ----------
+    match /users/{uid}/buildings/{bid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && validDir(request.resource.data) && (
+        (me() == uid && exists(mPath(bid, uid)))
+        || isAdmin(bid)
+      );
+      allow delete: if signedIn() && (me() == uid || isAdmin(bid));
     }
-    // building settings and the list of units
-    match /meta/{docId} {
-      allow read: if isMember();
-      allow write: if isAdmin() && docId in ['settings', 'units'];
-    }
-    // one document per month: charges, debts, payments, expenses, incomes
-    match /months/{docId} {
-      allow read: if isMember();
-      allow write: if isAdmin();
-    }
+
+    // everything else (including the old v1 paths config/*, roles/*, meta/*, months/*) is denied
   }
 }
