@@ -1,0 +1,199 @@
+package ir.almas8.sakhteman;
+
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.view.View;
+import android.view.Window;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    static final String HOST = "appassets.androidplatform.net";
+    static final String BASE = "https://" + HOST + "/";
+    static final int PICK = 41;
+    WebView web;
+    ValueCallback<Uri[]> pending;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Window w = getWindow();
+        w.setStatusBarColor(0xFF0E5E6F);
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.equals("/") || path.isEmpty()) path = "/index.html";
+                try {
+                    InputStream in = getAssets().open("www" + path);
+                    WebResourceResponse res = new WebResourceResponse(mime(path), "utf-8", in);
+                    java.util.HashMap<String, String> h = new java.util.HashMap<>();
+                    h.put("Cache-Control", "no-cache");
+                    res.setResponseHeaders(h);
+                    return res;
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                }
+            }
+
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pending != null) pending.onReceiveValue(null);
+                pending = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "انتخاب فایل پشتیبان"), PICK);
+                } catch (Exception e) {
+                    pending = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        if (b != null) web.restoreState(b);
+        else web.loadUrl(BASE + "index.html");
+    }
+
+    static String mime(String p) {
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        if (p.endsWith(".json")) return "application/json";
+        return "application/octet-stream";
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK && pending != null) {
+            Uri[] r = null;
+            if (res == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{data.getData()};
+            pending.onReceiveValue(r);
+            pending = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle o) {
+        super.onSaveInstanceState(o);
+        web.saveState(o);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public void saveFile(final String name, final String data) {
+            runOnUiThread(new Runnable() {
+                public void run() { doSave(name, data); }
+            });
+        }
+    }
+
+    String[] pendingSave;
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 7 && pendingSave != null) {
+            String[] ps = pendingSave; pendingSave = null;
+            if (res.length > 0 && res[0] == 0) doSave(ps[0], ps[1]);
+            else Toast.makeText(this, "برای ذخیره فایل، اجازه دسترسی به حافظه لازم است", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void doSave(String name, String data) {
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != 0) {
+            pendingSave = new String[]{name, data};
+            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 7);
+            return;
+        }
+        byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
+        Uri shareUri = null;
+        String where;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = getContentResolver();
+                ContentValues cv = new ContentValues();
+                cv.put("_display_name", name);
+                cv.put("mime_type", "application/json");
+                cv.put("relative_path", "Download/Sakhteman");
+                Uri uri = cr.insert(Uri.parse("content://media/external/downloads"), cv);
+                if (uri == null) throw new Exception("insert failed");
+                OutputStream os = cr.openOutputStream(uri);
+                os.write(bytes);
+                os.close();
+                shareUri = uri;
+                where = "Download/Sakhteman";
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Sakhteman");
+                dir.mkdirs();
+                File f = new File(dir, name);
+                FileOutputStream fo = new FileOutputStream(f);
+                fo.write(bytes);
+                fo.close();
+                where = "Download/Sakhteman";
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "ذخیره فایل انجام نشد: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "فایل پشتیبان در پوشه " + where + " ذخیره شد", Toast.LENGTH_LONG).show();
+        if (shareUri != null) {
+            try {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_STREAM, shareUri);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "ارسال فایل پشتیبان (مثلاً به تلگرام)"));
+            } catch (Exception ignored) {}
+        }
+    }
+}

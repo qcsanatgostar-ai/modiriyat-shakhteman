@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E5E6F">
+<title>مدیریت ساختمان</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ساختمان">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+@font-face{font-family:'Vazirmatn';src:url('font.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --ink:#1D2733; --muted:#5E6B78; --paper:#F3F5F4; --card:#FFFFFF; --line:#D9DFE3;
+  --brand:#0E5E6F; --nav:#0E5E6F; --brand-soft:#E3EFF1; --debt:#B4232C; --debt-soft:#FBE9EA;
+  --ok:#2E7D4F; --ok-soft:#E6F3EB; --credit:#6A4FB0; --credit-soft:#EEEAF8; --brass:#B8901C;
+  --wall:#E7E1D6; --roof:#1D2733; --warn:#FFF4D6; --warn-line:#EACB6B; --warn-ink:#6B5200;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--paper)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ink:#E4E9ED; --muted:#98A6B2; --paper:#10171D; --card:#18222B; --line:#2B3843;
+  --brand:#3A9DB1; --nav:#0C3F4A; --brand-soft:#16323A; --debt:#E0525B; --debt-soft:#3A1D21;
+  --ok:#5CC08A; --ok-soft:#173026; --credit:#A58CF0; --credit-soft:#28223F; --brass:#C9A227;
+  --wall:#27313A; --roof:#0A0F13; --warn:#352C12; --warn-line:#6B5A1F; --warn-ink:#F0D98A;
+}}
+:root[data-theme="dark"]{
+  --ink:#E4E9ED; --muted:#98A6B2; --paper:#10171D; --card:#18222B; --line:#2B3843;
+  --brand:#3A9DB1; --nav:#0C3F4A; --brand-soft:#16323A; --debt:#E0525B; --debt-soft:#3A1D21;
+  --ok:#5CC08A; --ok-soft:#173026; --credit:#A58CF0; --credit-soft:#28223F; --brass:#C9A227;
+  --wall:#27313A; --roof:#0A0F13; --warn:#352C12; --warn-line:#6B5A1F; --warn-ink:#F0D98A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Vazirmatn',Tahoma,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.7}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100%}
+nav.side{width:220px;flex-shrink:0;background:var(--nav);color:#fff;padding:24px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side h1{font-size:19px;margin:0 8px 18px;font-weight:800;line-height:1.4}
+.side h1 small{display:block;font-size:13px;font-weight:400;opacity:.75}
+.side button{background:none;border:0;color:#fff;text-align:right;padding:9px 12px;border-radius:8px;cursor:pointer;opacity:.85;font-size:15px}
+.side button:hover{background:rgba(255,255,255,.1);opacity:1}
+.side button.active{background:var(--card);color:var(--ink);opacity:1;font-weight:700}
+.side .mobonly{display:none}
+.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:0 8px}
+main{flex:1;padding:28px 32px 60px;max-width:1150px;min-width:0}
+h2{font-size:24px;margin:0 0 4px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h3{font-size:17px;margin:0 0 12px;font-weight:700}
+.view{display:none}.view.show{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-size:22px;font-weight:800;line-height:1.3}
+.stat span{color:var(--muted);font-size:13px}
+.stat.fund{background:var(--nav);color:#fff;border-color:var(--nav)}
+.stat.fund span{color:rgba(255,255,255,.8)}
+.neg{color:var(--debt)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field{margin-bottom:12px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>.field{flex:1;min-width:140px}
+.btn{background:var(--brand);color:#fff;touch-action:manipulation;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;font-weight:700}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--card);color:var(--brand);border:1px solid var(--brand)}
+.btn.danger{background:var(--card);color:var(--debt);border:1px solid var(--debt)}
+.btn.sm{padding:3px 10px;font-size:13px;font-weight:500}
+.link{background:none;border:0;color:var(--brand);cursor:pointer;padding:0 4px;font-size:13px}
+.link.del{color:var(--debt)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;font-weight:700;color:var(--muted);font-size:13px;border-bottom:2px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover{background:var(--brand-soft)}
+.num{white-space:nowrap}
+.tag{display:inline-block;padding:1px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.tag.debt{background:var(--debt-soft);color:var(--debt)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.credit{background:var(--credit-soft);color:var(--credit)}
+.tag.wait{background:var(--warn);color:var(--warn-ink)}
+.empty{color:var(--muted);text-align:center;padding:24px 10px}
+.picker{display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:8px}
+.picker label{display:flex;align-items:center;gap:4px;background:var(--paper);padding:2px 8px;border-radius:6px;margin:0;color:var(--ink);cursor:pointer}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.preview{background:var(--brand-soft);border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0}
+
+/* building facade */
+.building{max-width:560px;margin:0 auto}
+.roof{background:var(--roof);color:#fff;text-align:center;padding:10px;border-radius:14px 14px 0 0;font-weight:800;font-size:17px}
+.floors{background:var(--wall);border:3px solid var(--roof);border-top:0;padding:12px 14px 0}
+.floor{display:flex;align-items:stretch;gap:10px;margin-bottom:12px}
+.floor .fl{width:44px;flex-shrink:0;font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3}
+.floor .wins{flex:1;display:flex;gap:10px;flex-wrap:wrap}
+.win{flex:1;min-width:92px;border:0;border-radius:6px;padding:8px 6px;cursor:pointer;text-align:center;border-bottom:5px solid rgba(0,0,0,.18);line-height:1.4}
+.win b{display:block;font-size:17px}
+.win small{display:block;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.win.ok{background:var(--ok-soft);color:var(--ok)}
+.win.debt{background:var(--debt);color:#fff}
+.win.credit{background:var(--credit-soft);color:var(--credit)}
+.win:hover{transform:translateY(-2px)}
+.ground{height:34px;background:var(--roof);display:flex;justify-content:center}
+.ground i{display:block;width:46px;background:var(--brass);margin-top:6px;border-radius:4px 4px 0 0}
+.legend{display:flex;gap:16px;justify-content:center;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-1px;background:var(--c)}
+
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:14px;padding:0;width:min(720px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(20,30,40,.45)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+.dlg-head h3{margin:0}
+.dlg-body{padding:18px 20px}
+.toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:10px 22px;border-radius:30px;transition:transform .25s;z-index:99}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.warnbar{background:var(--warn);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.printhead{display:none}
+
+/* auth screens */
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--nav)}
+.authcard{background:var(--card);border-radius:18px;padding:28px 24px;width:min(400px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.authcard h2{margin-bottom:2px}
+.authcard .btn{width:100%;padding:11px;margin-top:6px}
+.authmark{width:56px;height:56px;border-radius:14px;margin-bottom:14px;display:block}
+.autherr{color:var(--debt);font-size:14px;min-height:22px;margin:6px 0 0}
+/* viewer panel — the building notice board */
+.vapp{max-width:720px;margin:0 auto;padding:0 14px 60px}
+.vhead{display:flex;justify-content:space-between;align-items:center;padding:16px 2px 10px}
+.vhead b{font-size:20px;font-weight:800;display:block;line-height:1.3}
+.vhead small{color:var(--muted);font-size:13px}
+.vboard{background:var(--nav);color:#fff;border-radius:18px;padding:18px 20px;display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-bottom:14px}
+.vboard span{display:block;font-size:13px;opacity:.8}
+.vboard b{display:block;font-size:30px;font-weight:800;line-height:1.25}
+.vboard .sec b{font-size:20px}
+.vboard .sec{border-right:1px solid rgba(255,255,255,.25);padding-right:12px}
+.vupd{font-size:12px;color:var(--muted);text-align:center;margin:-6px 0 12px}
+.vtabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:10}
+.vtabs button{flex:1;border:0;background:none;padding:8px 4px;border-radius:9px;cursor:pointer;font-weight:500;color:var(--muted)}
+.vtabs button.active{background:var(--brand);color:#fff;font-weight:700}
+.vsec{display:none}.vsec.show{display:block}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.vtop h3{margin:0}
+.vtop select{width:auto}
+.roleb{font-size:12px;border-radius:20px;padding:1px 10px;background:var(--brand-soft);color:var(--brand);font-weight:700}
+.navuser{font-size:12px;opacity:.85;margin-bottom:6px;word-break:break-all}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  .app{flex-direction:column}
+  nav.side{width:auto;height:auto;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;gap:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav.side::-webkit-scrollbar{display:none}
+  .side h1{display:none}.side .foot{display:none}.side .mobonly{display:block}
+  .side button{white-space:nowrap;flex-shrink:0;padding:7px 12px;font-size:14px}
+  input[type=text],select,textarea{font-size:16px}
+  .win{min-width:78px}
+  main{padding:18px 14px}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}.stat b{font-size:19px}.grid2{grid-template-columns:1fr}.panel{padding:14px}h2{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.win:hover{transform:none}}
+@media print{
+  nav.side,.noprint,.toast,.warnbar{display:none!important}
+  main{padding:0;max-width:none}
+  .panel{border:0;padding:0}
+  .printhead{display:block;margin-bottom:10px}
+  body.print-dlg .app{display:none}
+  body.print-dlg dialog{position:static;width:100%;max-height:none;box-shadow:none}
+  body.print-dlg .dlg-head button{display:none}
+}
+</style>
+</head>
+<body>
+<div id="loading" style="position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;z-index:200;font-size:17px;color:var(--muted)">در حال بارگذاری…</div>
+<div id="authScreen" class="auth" hidden>
+  <div class="authcard">
+    <img src="icon-192.png" alt="" class="authmark">
+    <div id="aLogin" hidden>
+      <h2>ورود</h2><p class="sub">با ایمیل و رمزی که مدیر ساختمان برایتان ساخته وارد شوید.</p>
+      <div class="field"><label>ایمیل</label><input type="text" id="liEmail" inputmode="email" autocomplete="username" dir="ltr"></div>
+      <div class="field"><label>رمز</label><input type="password" id="liPass" autocomplete="current-password" dir="ltr" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="btn" onclick="login()">ورود</button>
+      <p style="text-align:center;margin:12px 0 0"><button class="link" onclick="forgot()">رمز را فراموش کرده‌ام</button></p>
+    </div>
+    <div id="aSetup" hidden>
+      <h2>ساخت حساب مدیر</h2><p class="sub">اولین بار است که برنامه باز می‌شود. حساب مدیر ساختمان را بسازید؛ این حساب همه اختیارات را دارد.</p>
+      <div class="field"><label>نام شما</label><input type="text" id="suName"></div>
+      <div class="field"><label>ایمیل</label><input type="text" id="suEmail" inputmode="email" autocomplete="username" dir="ltr"></div>
+      <div class="field"><label>رمز (حداقل ۶ حرف)</label><input type="password" id="suPass" autocomplete="new-password" dir="ltr"></div>
+      <div class="field"><label>تکرار رمز</label><input type="password" id="suPass2" autocomplete="new-password" dir="ltr"></div>
+      <button class="btn" onclick="setupOwner()">ساخت حساب مدیر</button>
+    </div>
+    <div id="aMsg" hidden><h2 id="aMsgTitle"></h2><p class="sub" id="aMsgText"></p><div id="aMsgBtn"></div></div>
+    <p class="autherr" id="aErr"></p>
+  </div>
+</div>
+
+<div id="viewerApp" class="vapp" hidden>
+  <header class="vhead"><div><b id="vName"></b><small id="vUser"></small></div><button class="btn ghost sm" onclick="logout()">خروج</button></header>
+  <div class="vboard">
+    <div><span>موجودی صندوق</span><b id="vFund"></b><span>تومان</span></div>
+    <div class="sec"><span>طلب از واحدها</span><b id="vDebt"></b><span id="vDebtN"></span></div>
+  </div>
+  <p class="vupd">اطلاعات لحظه‌ای است و با هر تغییر مدیر به‌روز می‌شود.</p>
+  <nav class="vtabs" id="vtabs"><button data-vt="units" class="active">واحدها</button><button data-vt="exp">هزینه‌ها</button><button data-vt="rep">گزارش ماه</button></nav>
+  <section class="vsec show" id="vt-units">
+    <div class="panel"><div id="vFacade"></div></div>
+    <div class="panel"><h3>وضعیت حساب واحدها</h3><p class="hint" style="margin:-6px 0 10px">روی هر واحد بزنید تا ریز حسابش را ببینید.</p><div class="tablewrap" id="vUnits"></div></div>
+  </section>
+  <section class="vsec" id="vt-exp">
+    <div class="panel"><div class="vtop"><h3>هزینه‌ها و قبض‌ها</h3><select id="vExP" onchange="renderViewer()"></select></div><div class="tablewrap" id="vExp"></div></div>
+  </section>
+  <section class="vsec" id="vt-rep">
+    <div class="vtop"><h3>گزارش ماهانه صندوق</h3><select id="vRpP" onchange="renderViewer()"></select></div>
+    <div id="vRep"></div>
+  </section>
+</div>
+
+<div class="app" id="adminApp" hidden>
+  <nav class="side noprint" id="nav">
+    <h1 id="navTitle">مدیریت ساختمان<small></small></h1>
+    <button data-view="dash" class="active">داشبورد</button>
+    <button data-view="units">واحدها</button>
+    <button data-view="charge">صدور شارژ</button>
+    <button data-view="expenses">هزینه‌ها و قبض‌ها</button>
+    <button data-view="payments">دریافتی‌ها</button>
+    <button data-view="report">گزارش صندوق</button>
+    <button data-view="users">کاربران</button>
+    <button class="mobonly" onclick="logout()">خروج</button>
+    <button data-view="settings">تنظیمات و پشتیبان</button>
+    <div class="foot"><div class="navuser" id="navUser"></div><div id="syncState">در حال اتصال…</div><button onclick="logout()" style="padding:6px 0;margin-top:8px;font-size:13px">خروج از حساب</button></div>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section class="view show" id="v-dash">
+      <div id="backupWarn"></div>
+      <div class="stats" id="stats"></div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>وضعیت واحدها</h3>
+          <div id="facade"></div>
+        </div>
+        <div class="panel">
+          <h3>بدهکاران</h3>
+          <div id="debtors"></div>
+          <h3 style="margin-top:22px">قبض‌های پرداخت‌نشده</h3>
+          <div id="dashBills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNITS -->
+    <section class="view" id="v-units">
+      <div class="row noprint" style="justify-content:space-between;align-items:center">
+        <div><h2>واحدها</h2><p class="sub">روی هر واحد بزنید تا صورت‌حساب آن باز شود.</p></div>
+        <button class="btn" onclick="openUnitForm()">افزودن واحد</button>
+      </div>
+      <div class="panel"><div class="tablewrap" id="unitsTable"></div></div>
+    </section>
+
+    <!-- CHARGE -->
+    <section class="view" id="v-charge">
+      <h2>صدور شارژ ماهانه</h2>
+      <p class="sub">شارژ یک ماه را یک‌جا برای واحدها ثبت کنید. مبلغ به بدهی هر واحد اضافه می‌شود.</p>
+      <div class="panel noprint">
+        <div class="row">
+          <div class="field"><label>سال</label><input type="text" id="chYear" inputmode="numeric"></div>
+          <div class="field"><label>ماه</label><select id="chMonth"></select></div>
+          <div class="field"><label>روش محاسبه</label>
+            <select id="chMode" onchange="chargePreview()">
+              <option value="fixed">مبلغ ثابت برای هر واحد</option>
+              <option value="perM2">به ازای هر متر مربع</option>
+              <option value="split">مبلغ کل، تقسیم بین واحدها</option>
+            </select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label id="chValLabel">مبلغ (تومان)</label><input type="text" id="chValue" class="money" inputmode="numeric" oninput="chargePreview()"></div>
+          <div class="field" id="chMethodBox" style="display:none"><label>نحوه تقسیم</label>
+            <select id="chMethod" onchange="chargePreview()">
+              <option value="equal">مساوی بین واحدها</option>
+              <option value="area">بر اساس متراژ</option>
+              <option value="people">بر اساس تعداد نفرات</option>
+            </select></div>
+          <div class="field"><label>توضیح (اختیاری)</label><input type="text" id="chDesc" placeholder="مثلاً شارژ ماهانه"></div>
+        </div>
+        <div class="field"><label>واحدهای مشمول</label><div class="picker" id="chUnits" onchange="chargePreview()"></div></div>
+        <div id="chPreview"></div>
+        <button class="btn" onclick="issueCharge()">ثبت شارژ</button>
+      </div>
+      <div class="panel"><h3>شارژهای صادرشده</h3><div class="tablewrap" id="chargeList"></div></div>
+    </section>
+
+    <!-- EXPENSES -->
+    <section class="view" id="v-expenses">
+      <h2>هزینه‌ها و قبض‌ها</h2>
+      <p class="sub">هزینه‌هایی مثل نظافت، سرویس آسانسور و قبض‌های مشاع را اینجا ثبت کنید. اگر بخواهید، مبلغ خودکار بین واحدها تقسیم می‌شود.</p>
+      <div class="panel noprint">
+        <div class="row">
+          <div class="field"><label>نوع هزینه</label><select id="exCat"></select></div>
+          <div class="field" id="exCatOtherBox" style="display:none"><label>عنوان هزینه</label><input type="text" id="exCatOther"></div>
+          <div class="field"><label>مبلغ (تومان)</label><input type="text" id="exAmount" class="money" inputmode="numeric" oninput="expensePreview()"></div>
+          <div class="field"><label>تاریخ</label><input type="text" id="exDate" class="date" placeholder="۱۴۰۵/۰۷/۰۱"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>وضعیت پرداخت</label>
+            <select id="exPaid" onchange="toggleDue()">
+              <option value="1">پرداخت شده (از صندوق کم شود)</option>
+              <option value="0">هنوز پرداخت نشده (قبض/بدهی)</option>
+            </select></div>
+          <div class="field" id="exDueBox" style="display:none"><label>مهلت پرداخت</label><input type="text" id="exDue" class="date" placeholder="۱۴۰۵/۰۷/۱۵"></div>
+          <div class="field"><label>توضیح</label><input type="text" id="exDesc" placeholder="مثلاً قبض برق مشاع شهریور"></div>
+        </div>
+        <div class="field"><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="exSplit" onchange="toggleSplit()"> این هزینه بین واحدها تقسیم شود و به بدهی آن‌ها اضافه شود</label></div>
+        <div id="exSplitBox" style="display:none">
+          <div class="row"><div class="field"><label>نحوه تقسیم</label>
+            <select id="exMethod" onchange="expensePreview()">
+              <option value="equal">مساوی بین واحدها</option>
+              <option value="area">بر اساس متراژ</option>
+              <option value="people">بر اساس تعداد نفرات</option>
+            </select></div></div>
+          <div class="field"><label>واحدهای مشمول (مثلاً واحد همکف را از سرویس آسانسور خارج کنید)</label><div class="picker" id="exUnits" onchange="expensePreview()"></div></div>
+          <div id="exPreview"></div>
+        </div>
+        <button class="btn" onclick="addExpense()">ثبت هزینه</button>
+      </div>
+      <div class="panel">
+        <div class="row noprint" style="justify-content:space-between;align-items:center">
+          <h3 style="margin:0">فهرست هزینه‌ها</h3>
+          <div class="row" style="gap:8px">
+            <select id="exFilterP" onchange="renderExpenses()" style="width:auto"></select>
+            <select id="exFilterS" onchange="renderExpenses()" style="width:auto">
+              <option value="all">همه</option><option value="unpaid">فقط پرداخت‌نشده</option><option value="paid">فقط پرداخت‌شده</option>
+            </select>
+          </div>
+        </div>
+        <div class="tablewrap" id="expenseList" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section class="view" id="v-payments">
+      <h2>دریافتی‌ها</h2>
+      <p class="sub">پرداخت ساکنین و سایر درآمدهای ساختمان. هر دریافتی به موجودی صندوق اضافه می‌شود.</p>
+      <div class="grid2 noprint">
+        <div class="panel">
+          <h3>پرداخت یک واحد</h3>
+          <div class="field"><label>واحد</label><select id="pyUnit" onchange="fillDebt()"></select></div>
+          <div id="pyDebt" class="hint" style="margin:-6px 0 10px"></div>
+          <div class="row">
+            <div class="field"><label>مبلغ (تومان)</label><input type="text" id="pyAmount" class="money" inputmode="numeric"></div>
+            <div class="field"><label>تاریخ</label><input type="text" id="pyDate" class="date"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>روش</label><select id="pyHow"><option>کارت به کارت</option><option>نقدی</option><option>واریز به حساب</option><option>چک</option></select></div>
+            <div class="field"><label>توضیح</label><input type="text" id="pyNote"></div>
+          </div>
+          <button class="btn" onclick="addPayment()">ثبت پرداخت</button>
+        </div>
+        <div class="panel">
+          <h3>سایر ورودی‌ها</h3>
+          <p class="hint" style="margin:-6px 0 12px">مثل اجاره پشت‌بام، کمک به صندوق یا سود حساب.</p>
+          <div class="row">
+            <div class="field"><label>مبلغ (تومان)</label><input type="text" id="inAmount" class="money" inputmode="numeric"></div>
+            <div class="field"><label>تاریخ</label><input type="text" id="inDate" class="date"></div>
+          </div>
+          <div class="field"><label>شرح</label><input type="text" id="inDesc"></div>
+          <button class="btn" onclick="addIncome()">ثبت ورودی</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row noprint" style="justify-content:space-between;align-items:center">
+          <h3 style="margin:0">فهرست دریافتی‌ها</h3>
+          <select id="pyFilterP" onchange="renderPayments()" style="width:auto"></select>
+        </div>
+        <div class="tablewrap" id="paymentList" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section class="view" id="v-report">
+      <div class="row noprint" style="justify-content:space-between;align-items:center">
+        <div><h2>گزارش صندوق</h2><p class="sub">خلاصه ماه و گردش کامل صندوق. برای ارائه در جلسه یا گروه ساختمان چاپش کنید.</p></div>
+        <div class="row" style="gap:8px"><select id="rpPeriod" onchange="renderReport()" style="width:auto"></select><button class="btn ghost" onclick="window.print()">چاپ</button></div>
+      </div>
+      <div class="printhead"><h2 id="rpTitle"></h2></div>
+      <div id="reportBody"></div>
+    </section>
+
+    <!-- USERS -->
+    <section class="view" id="v-users">
+      <h2>کاربران</h2>
+      <p class="sub">برای ساکنین یا هیئت‌مدیره حساب بسازید. «فقط مشاهده» همه اطلاعات را می‌بیند ولی نمی‌تواند چیزی را تغییر دهد. «مدیر» همه اختیارات را دارد.</p>
+      <div class="panel">
+        <h3>افزودن کاربر</h3>
+        <div class="row">
+          <div class="field"><label>نام (مثلاً واحد ۳ – آقای رضایی)</label><input type="text" id="uName"></div>
+          <div class="field"><label>ایمیل</label><input type="text" id="uEmail" inputmode="email" dir="ltr"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>رمز اولیه (حداقل ۶ حرف)</label><input type="text" id="uPass" dir="ltr"></div>
+          <div class="field"><label>نوع دسترسی</label><select id="uRole"><option value="viewer">فقط مشاهده</option><option value="admin">مدیر (ویرایش)</option></select></div>
+        </div>
+        <button class="btn" onclick="addUser()">ساخت حساب</button>
+        <p class="hint">بعد از ساخت، ایمیل و رمز را برای آن شخص بفرستید. خودش بعداً می‌تواند با «رمز را فراموش کرده‌ام» رمزش را عوض کند.</p>
+      </div>
+      <div class="panel"><h3>فهرست کاربران</h3><div class="tablewrap" id="usersList"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings">
+      <h2>تنظیمات و پشتیبان</h2>
+      <p class="sub">اطلاعات آنلاین ذخیره می‌شود و روی همه گوشی‌ها و کامپیوترها یکی است. گاهی یک فایل پشتیبان هم برای اطمینان دانلود کنید.</p>
+      <div class="grid2">
+        <div class="panel">
+          <h3>مشخصات ساختمان</h3>
+          <div class="field"><label>نام ساختمان</label><input type="text" id="stName"></div>
+          <div class="field"><label>موجودی اولیه صندوق (تومان)</label><input type="text" id="stOpening" class="money" inputmode="numeric"><p class="hint">مبلغی که موقع شروع استفاده از برنامه در صندوق بوده.</p></div>
+          <div class="field"><label>گرد کردن سهم هر واحد</label>
+            <select id="stRound"><option value="1">بدون گرد کردن</option><option value="100">به ۱۰۰ تومان</option><option value="1000">به ۱٬۰۰۰ تومان</option><option value="10000">به ۱۰٬۰۰۰ تومان</option></select></div>
+          <button class="btn" onclick="saveSettings()">ذخیره تنظیمات</button>
+        </div>
+        <div class="panel">
+          <h3>پشتیبان و انتقال با نسخه ویندوزی</h3>
+          <p id="lastBk" class="hint" style="margin:-6px 0 12px"></p>
+          <div class="row" style="gap:8px;margin-bottom:18px">
+            <button class="btn" onclick="exportData()">دانلود فایل پشتیبان</button>
+            <button class="btn ghost" onclick="document.getElementById('importFile').click()">بازگردانی از فایل</button>
+            <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+          </div>
+          <p class="hint">برای انتقال از نسخه ویندوزی: آنجا «دانلود فایل پشتیبان» را بزنید و اینجا همان فایل را «بازگردانی» کنید. برای برعکسش، اینجا دانلود کنید و در نسخه ویندوزی بازگردانی کنید. با بازگردانی، همه اطلاعات فعلی با اطلاعات فایل جایگزین می‌شود.</p>
+          <h3 style="margin-top:22px">پاک کردن همه اطلاعات</h3>
+          <button class="btn danger" onclick="resetAll()">پاک کردن کامل</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg"><div class="dlg-head"><h3 id="dlgTitle"></h3><div class="row" style="gap:6px"><span id="dlgActions"></span><button class="btn ghost sm" onclick="closeDlg()">بستن</button></div></div><div class="dlg-body" id="dlgBody"></div></dialog>
+<dialog id="dlg2" style="width:min(420px,92vw)"><div class="dlg-body"><p id="d2Msg" style="margin:0 0 12px;white-space:pre-line"></p><div id="d2Extra"></div><div class="row" style="gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="d2No">انصراف</button><button class="btn" id="d2Yes">تأیید</button></div></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script type="module">
+const V='10.12.2';
+try{
+  const [app,auth,fs]=await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+  window.FB={initializeApp:app.initializeApp,deleteApp:app.deleteApp,getAuth:auth.getAuth,onAuthStateChanged:auth.onAuthStateChanged,
+    signInWithEmailAndPassword:auth.signInWithEmailAndPassword,createUserWithEmailAndPassword:auth.createUserWithEmailAndPassword,
+    signOut:auth.signOut,sendPasswordResetEmail:auth.sendPasswordResetEmail,getFirestore:fs.getFirestore,doc:fs.doc,getDoc:fs.getDoc,
+    setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,collection:fs.collection,onSnapshot:fs.onSnapshot};
+  window.dispatchEvent(new Event('fb-ready'));
+}catch(e){console.error(e)}
+</script>
+<script>
+/* ---------- helpers ---------- */
+const KEY='modiriat_sakhteman_v1';
+const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const CATS=['نظافت','سرویس آسانسور','قبض برق مشاع','قبض آب','قبض گاز','تعمیرات','نگهبانی / سرایداری','باغبانی','خرید لوازم','سایر'];
+const METHOD_LABEL={equal:'مساوی',area:'بر اساس متراژ',people:'بر اساس نفرات'};
+const pad=n=>String(n).padStart(2,'0');
+const faD=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const toEn=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const num=s=>{const v=parseFloat(toEn(s).replace(/[^\d.\-]/g,''));return isNaN(v)?0:v};
+const fa=n=>Math.round(Number(n)||0).toLocaleString('fa-IR');
+const money=n=>fa(n)+' <small style="color:var(--muted)">تومان</small>';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=id=>document.getElementById(id);
+
+function g2j(gy,gm,gd){
+  const g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy; if(gy>1600){jy=979;gy-=1600}else{jy=0;gy-=621}
+  const gy2=gm>2?gy+1:gy;
+  let days=365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+g_d_m[gm-1];
+  jy+=33*Math.floor(days/12053);days%=12053;
+  jy+=4*Math.floor(days/1461);days%=1461;
+  if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}
+  const jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30);
+  const jd=1+(days<186?days%31:(days-186)%30);
+  return [jy,jm,jd];
+}
+function today(){const d=new Date();const [y,m,dd]=g2j(d.getFullYear(),d.getMonth()+1,d.getDate());return `${y}/${pad(m)}/${pad(dd)}`}
+function normDate(s){
+  s=toEn(s).trim().replace(/[-.\\]/g,'/');
+  const m=s.match(/^(\d{2,4})\/(\d{1,2})\/(\d{1,2})$/); if(!m) return null;
+  let y=+m[1]; if(y<100) y+=1400;
+  const mo=+m[2],d=+m[3];
+  if(y<1300||y>1500||mo<1||mo>12||d<1||d>31||(mo>6&&d>30)) return null;
+  return `${y}/${pad(mo)}/${pad(d)}`;
+}
+const per=d=>d.slice(0,7);
+const perLabel=p=>{const [y,m]=p.split('/');return MONTHS[+m-1]+' '+faD(y)};
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* ---------- storage ---------- */
+function blank(){return{settings:{name:'ساختمان من',opening:0,round:1000,lastBackup:null},units:[],debits:[],payments:[],expenses:[],incomes:[],charges:[]}}
+function fromData(d){return Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings||{})})}
+let S=blank();
+
+/* ---------- storage ---------- */
+let DB=null,synced={},remote={},saving=0,pendingRemote=false,saveQ=Promise.resolve(),ready={meta:false,months:false},loaded=false;
+const EMPTY_MONTH=()=>({debits:[],payments:[],expenses:[],incomes:[],charges:[]});
+function buildDocs(s){
+  const docs={'meta/settings':{settings:s.settings},'meta/units':{units:s.units}};
+  const put=(p,arr,x)=>{const k='months/'+String(p||'0000/00').replace('/','-');(docs[k]=docs[k]||EMPTY_MONTH())[arr].push(x)};
+  s.debits.forEach(x=>put(x.period||per(x.date),'debits',x));
+  s.payments.forEach(x=>put(per(x.date),'payments',x));
+  s.expenses.forEach(x=>put(per(x.date),'expenses',x));
+  s.incomes.forEach(x=>put(per(x.date),'incomes',x));
+  s.charges.forEach(x=>put(x.period,'charges',x));
+  return docs;
+}
+function fromDocs(r){
+  const d=blank();
+  if(r['meta/settings'])d.settings=Object.assign(blank().settings,r['meta/settings'].settings||{});
+  if(r['meta/units'])d.units=(r['meta/units'].units||[]).map(x=>({...x}));
+  Object.keys(r).filter(k=>k.startsWith('months/')).sort().forEach(k=>{const m=r[k];['debits','payments','expenses','incomes','charges'].forEach(a=>(m[a]||[]).forEach(x=>d[a].push(JSON.parse(JSON.stringify(x)))))});
+  return d;
+}
+async function retry(fn){try{return await fn()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*900));return await fn()}throw e}}
+async function flush(){
+  const docs=buildDocs(S);
+  for(const [p,b] of Object.entries(docs)){const j=JSON.stringify(b);if(synced[p]!==j){await retry(()=>DB.doc(p).set(b));synced[p]=j}}
+  for(const p of Object.keys(synced))if(!docs[p]){await retry(()=>DB.doc(p).delete());delete synced[p]}
+}
+function save(){
+  if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
+  saving++;setSync('saving');
+  saveQ=saveQ.then(flush).then(()=>setSync('ok')).catch(e=>setSync('error',e)).finally(()=>{saving--;if(!saving&&pendingRemote){pendingRemote=false;applyRemote()}});
+}
+function applyRemote(){
+  if(saving){pendingRemote=true;return}
+  S=fromDocs(remote);synced={};
+  Object.entries(remote).forEach(([k,v])=>synced[k]=JSON.stringify(v));
+  renderAll();
+}
+function setSync(st,e){
+  const el=$('syncState');
+  if(el)el.textContent=st==='saving'?'در حال ذخیره…':st==='ok'?'همه تغییرات آنلاین ذخیره شد.':st==='local'?'':'ذخیره نشد.';
+  let b=$('offbar');
+  if(st==='error'){
+    const quota=e&&e.code==='quota_exceeded';
+    if(!b){b=document.createElement('div');b.id='offbar';b.className='warnbar';b.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100;width:min(560px,94vw);box-shadow:0 4px 20px rgba(0,0,0,.25)';document.body.appendChild(b)}
+    b.innerHTML='<span>'+(quota?'فضای ذخیره‌سازی پر شده؛ آخرین تغییرات ذخیره نشد.':'آخرین تغییرات ذخیره نشد. اتصال اینترنت را بررسی کنید.')+'</span><button class="btn sm" onclick="save()">دوباره امتحان کن</button>';
+  }else if(b&&st==='ok')b.remove();
+}
+let unsubs=[];
+function watch(col){
+  const u=DB.collection(col).onSnapshot(snap=>{
+    Object.keys(remote).filter(k=>k.startsWith(col+'/')).forEach(k=>delete remote[k]);
+    snap.docs.forEach(d=>{if(d.exists)remote[col+'/'+d.id]=d.data()});
+    ready[col]=true;
+    if(ready.meta&&ready.months){if(!loaded){loaded=true;$('loading').style.display='none';setSync('ok')}applyRemote()}
+  },err=>{
+    if(err&&err.code==='permission-denied'){authMsg('دسترسی ندارید','دسترسی این حساب برداشته شده. با مدیر ساختمان تماس بگیرید.',true);return}
+    setTimeout(()=>{if(DB)unsubs.push(watch(col))},3000);
+  });
+  unsubs.push(u);return u;
+}
+function stopWatch(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];DB=null;remote={};synced={};ready={meta:false,months:false};loaded=false;S=blank()}
+
+/* ---------- Firebase: sign-in and roles ---------- */
+let FBAPP=null,AUTH=null,FS=null,ROLE=null,ME=null,settingUp=false,usersUnsub=null,USERS=[],OWNER=null;
+function fsAdapter(){return{
+  doc:p=>({set:b=>FB.setDoc(FB.doc(FS,p),b),delete:()=>FB.deleteDoc(FB.doc(FS,p))}),
+  collection:c=>({onSnapshot:(next,err)=>FB.onSnapshot(FB.collection(FS,c),q=>next({docs:q.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()}))}),err)})
+}}
+function screenOf(which){
+  $('authScreen').hidden=!['login','setup','msg'].includes(which);
+  $('adminApp').hidden=which!=='admin';
+  $('viewerApp').hidden=which!=='viewer';
+  $('aLogin').hidden=which!=='login';$('aSetup').hidden=which!=='setup';$('aMsg').hidden=which!=='msg';
+  $('aErr').textContent='';
+  if(['login','setup','msg'].includes(which))$('loading').style.display='none';
+}
+function authMsg(title,text,withLogout){
+  stopWatch();screenOf('msg');$('aMsgTitle').textContent=title;$('aMsgText').textContent=text;
+  $('aMsgBtn').innerHTML=withLogout?'<button class="btn" onclick="logout()">خروج و ورود با حساب دیگر</button>':'<button class="btn" onclick="location.reload()">دوباره امتحان کن</button>';
+}
+function authErr(e){
+  const c=(e&&e.code)||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return 'ایمیل یا رمز اشتباه است.';
+  if(c.includes('email-already-in-use'))return 'با این ایمیل قبلاً حساب ساخته شده.';
+  if(c.includes('weak-password'))return 'رمز باید حداقل ۶ حرف باشد.';
+  if(c.includes('invalid-email'))return 'ایمیل درست نیست.';
+  if(c.includes('too-many-requests'))return 'تعداد تلاش‌ها زیاد بوده. چند دقیقه بعد دوباره امتحان کنید.';
+  if(c.includes('network'))return 'اتصال اینترنت برقرار نیست.';
+  if(c.includes('permission-denied'))return 'اجازه این کار را ندارید.';
+  return 'خطا: '+(c||e&&e.message||'نامشخص');
+}
+async function connect(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey){authMsg('برنامه هنوز تنظیم نشده','تنظیمات Firebase در فایل config.js قرار نگرفته. طبق راهنما آن را اضافه کنید.');$('aMsgBtn').innerHTML='';return}
+  if(!window.FB){
+    const ok=await Promise.race([new Promise(r=>addEventListener('fb-ready',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(!!window.FB),15000))]);
+    if(!ok){authMsg('اتصال برقرار نشد','برای باز کردن برنامه اینترنت لازم است. اتصال را بررسی کنید.');return}
+  }
+  FBAPP=FB.initializeApp(cfg);AUTH=FB.getAuth(FBAPP);AUTH.languageCode='fa';FS=FB.getFirestore(FBAPP);
+  FB.onAuthStateChanged(AUTH,onAuth);
+}
+async function onAuth(user){
+  if(settingUp)return;
+  stopWatch();if(usersUnsub){usersUnsub();usersUnsub=null}
+  ME=user;ROLE=null;
+  $('loading').style.display='';
+  let owner=null;
+  try{const o=await FB.getDoc(FB.doc(FS,'config/owner'));owner=o.exists()?o.data().uid:null}catch(e){authMsg('اتصال برقرار نشد',authErr(e));return}
+  OWNER=owner;
+  if(!user){screenOf(owner?'login':'setup');return}
+  let name=user.email;
+  try{
+    const r=await FB.getDoc(FB.doc(FS,'roles/'+user.uid));
+    if(r.exists()){ROLE=r.data().role;name=r.data().name||name}
+    if(owner===user.uid)ROLE='admin';
+  }catch(e){}
+  if(ROLE!=='admin'&&ROLE!=='viewer'){authMsg('دسترسی ندارید','این حساب اجازه دیدن اطلاعات ساختمان را ندارد. با مدیر ساختمان تماس بگیرید.',true);return}
+  DB=fsAdapter();watch('meta');watch('months');
+  if(ROLE==='admin'){
+    $('navUser').textContent=name;
+    usersUnsub=FB.onSnapshot(FB.collection(FS,'roles'),q=>{USERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{});
+  }else{$('vUser').textContent=name}
+  screenOf(ROLE);
+}
+async function login(){
+  const email=$('liEmail').value.trim(),pass=$('liPass').value;
+  if(!email||!pass){$('aErr').textContent='ایمیل و رمز را وارد کنید.';return}
+  $('aErr').textContent='در حال ورود…';
+  try{await FB.signInWithEmailAndPassword(AUTH,email,pass);$('liPass').value=''}catch(e){$('aErr').textContent=authErr(e)}
+}
+async function forgot(){
+  const email=$('liEmail').value.trim();
+  if(!email){$('aErr').textContent='اول ایمیل خود را در کادر ایمیل بنویسید.';return}
+  try{await FB.sendPasswordResetEmail(AUTH,email);$('aErr').textContent='';say('اگر این ایمیل حساب داشته باشد، لینک تغییر رمز برایش فرستاده شد. پوشه اسپم را هم نگاه کنید.')}catch(e){$('aErr').textContent=authErr(e)}
+}
+async function setupOwner(){
+  const name=$('suName').value.trim(),email=$('suEmail').value.trim(),pass=$('suPass').value;
+  if(!name||!email){$('aErr').textContent='نام و ایمیل را وارد کنید.';return}
+  if(pass.length<6){$('aErr').textContent='رمز باید حداقل ۶ حرف باشد.';return}
+  if(pass!==$('suPass2').value){$('aErr').textContent='رمز و تکرار آن یکی نیستند.';return}
+  $('aErr').textContent='در حال ساخت حساب…';settingUp=true;
+  try{
+    const cred=await FB.createUserWithEmailAndPassword(AUTH,email,pass);
+    await FB.setDoc(FB.doc(FS,'config/owner'),{uid:cred.user.uid,created:Date.now()});
+    await FB.setDoc(FB.doc(FS,'roles/'+cred.user.uid),{role:'admin',name,email,created:Date.now()});
+    settingUp=false;onAuth(AUTH.currentUser);
+  }catch(e){settingUp=false;$('aErr').textContent=authErr(e);if(AUTH.currentUser)onAuth(AUTH.currentUser)}
+}
+async function logout(){if(!AUTH){location.reload();return}try{closeDlg()}catch(e){}await FB.signOut(AUTH)}
+
+/* ---------- users (admin) ---------- */
+async function addUser(){
+  const name=$('uName').value.trim(),email=$('uEmail').value.trim(),pass=$('uPass').value.trim(),role=$('uRole').value;
+  if(!name||!email){say('نام و ایمیل را وارد کنید.');return}
+  if(pass.length<6){say('رمز باید حداقل ۶ حرف باشد.');return}
+  const sec=FB.initializeApp(window.FIREBASE_CONFIG,'add-'+Date.now());
+  try{
+    const sa=FB.getAuth(sec);
+    const cred=await FB.createUserWithEmailAndPassword(sa,email,pass);
+    await FB.setDoc(FB.doc(FS,'roles/'+cred.user.uid),{role,name,email,created:Date.now()});
+    await FB.signOut(sa);
+    $('uName').value='';$('uEmail').value='';$('uPass').value='';
+    say('حساب ساخته شد.\nایمیل: '+email+'\nرمز: '+pass+'\nاین اطلاعات و لینک برنامه را برای '+name+' بفرستید.');
+  }catch(e){
+    if((e.code||'').includes('email-already-in-use')){
+      const u=USERS.find(x=>(x.email||'').toLowerCase()===email.toLowerCase());
+      if(u){say('این ایمیل قبلاً در فهرست کاربران هست. از فهرست پایین، دسترسی‌اش را تغییر دهید.')}else say('با این ایمیل قبلاً حساب ساخته شده ولی در فهرست نیست. از یک ایمیل دیگر استفاده کنید.');
+    }else say(authErr(e));
+  }finally{try{FB.deleteApp(sec)}catch(e){}}
+}
+const ROLE_LABEL={admin:'مدیر',viewer:'فقط مشاهده',disabled:'غیرفعال'};
+function renderUsers(){
+  if(!$('usersList'))return;
+  const us=[...USERS].sort((a,b)=>(a.created||0)-(b.created||0));
+  $('usersList').innerHTML=us.length?`<table><thead><tr><th>نام</th><th>ایمیل</th><th>دسترسی</th><th></th></tr></thead><tbody>${us.map(u=>{
+    const self=ME&&u.uid===ME.uid,owner=u.uid===OWNER;
+    return `<tr><td>${esc(u.name)}${self?' <span class="roleb">شما</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.email)}</td>
+    <td>${owner?'<span class="roleb">مدیر اصلی</span>':`<select onchange="setRole('${u.uid}',this.value)" style="width:auto">${['viewer','admin','disabled'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`}</td>
+    <td><button class="link" onclick="resetFor('${esc(u.email)}')">ارسال ایمیل تغییر رمز</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز کاربری ساخته نشده.</div>';
+}
+async function setRole(uid,role){
+  const u=USERS.find(x=>x.uid===uid);
+  if(role==='disabled'&&!await ask('دسترسی '+(u?u.name:'')+' قطع شود؟ دیگر نمی‌تواند وارد برنامه شود.')){renderUsers();return}
+  const body=Object.fromEntries(Object.entries({...u,role}).filter(([k])=>k!=='uid'));
+  try{await FB.setDoc(FB.doc(FS,'roles/'+uid),body);toast('دسترسی تغییر کرد')}catch(e){say(authErr(e));renderUsers()}
+}
+async function resetFor(email){
+  if(!await ask('لینک تغییر رمز به '+email+' فرستاده شود؟'))return;
+  try{await FB.sendPasswordResetEmail(AUTH,email);toast('ایمیل فرستاده شد')}catch(e){say(authErr(e))}
+}
+
+/* ---------- viewer panel ---------- */
+document.querySelectorAll('#vtabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#vtabs button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.vsec').forEach(x=>x.classList.toggle('show',x.id==='vt-'+b.dataset.vt));
+  window.scrollTo(0,0);
+});
+function renderViewer(){
+  $('vName').textContent=S.settings.name;
+  const fb=fundBalance();$('vFund').textContent=fa(fb);
+  const debts=S.units.map(u=>unitBalance(u.id)).filter(b=>b>0);
+  $('vDebt').textContent=fa(debts.reduce((a,b)=>a+b,0));$('vDebtN').textContent=debts.length?faD(debts.length)+' واحد بدهکار':'همه تسویه';
+  $('vFacade').innerHTML=$('facade').innerHTML;
+  const us=sortedUnits();
+  $('vUnits').innerHTML=us.length?`<table><thead><tr><th>واحد</th><th>ساکن</th><th>مانده</th><th>وضعیت</th></tr></thead><tbody>${us.map(u=>{const b=unitBalance(u.id);return `<tr class="click" onclick="openStatement('${u.id}')"><td><b>${esc(faD(u.no))}</b></td><td>${esc(u.name)}</td><td class="num">${fa(Math.abs(b))}</td><td>${statusTag(b)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز واحدی ثبت نشده.</div>';
+  const ps=periodsList(),opts=ps.map(p=>`<option value="${p}">${perLabel(p)}</option>`).join('');
+  const ev=$('vExP').value;$('vExP').innerHTML='<option value="all">همه ماه‌ها</option>'+opts;if(ev)$('vExP').value=ev;
+  const fp=$('vExP').value||'all';
+  const es=S.expenses.filter(e=>fp==='all'||per(e.date)===fp).sort((a,b)=>b.date.localeCompare(a.date));
+  $('vExp').innerHTML=es.length?`<table><thead><tr><th>تاریخ</th><th>هزینه</th><th>مبلغ</th><th>وضعیت</th></tr></thead><tbody>${es.map(e=>`<tr><td class="num">${faD(e.date)}</td><td>${esc(e.category)}${e.desc?'<br><small class="hint">'+esc(e.desc)+'</small>':''}${e.split?'<br><small class="hint">تقسیم '+METHOD_LABEL[e.method]+' بین '+faD(e.unitIds.length)+' واحد</small>':''}</td><td class="num">${fa(e.amount)}</td><td>${e.paid?'<span class="tag ok">پرداخت شد</span>':'<span class="tag wait">پرداخت‌نشده</span>'}</td></tr>`).join('')}<tr><td colspan="2"><b>جمع</b></td><td class="num"><b>${fa(es.reduce((a,e)=>a+e.amount,0))}</b></td><td></td></tr></tbody></table>`:'<div class="empty">هزینه‌ای ثبت نشده.</div>';
+  renderReport('vRpP','vRep');
+}
+
+/* ---------- in-page dialogs (replace alert/confirm/prompt) ---------- */
+function ask(msg,opts={}){
+  return new Promise(res=>{
+    const d=$('dlg2');$('d2Msg').textContent=msg;$('d2Extra').innerHTML=opts.input!==undefined?`<input type="text" id="d2In" value="${esc(opts.input)}">`:(opts.html||'');
+    $('d2No').style.display=opts.ok?'none':'';$('d2Yes').textContent=opts.ok?'باشه':(opts.yes||'تأیید');
+    const done=v=>{d.close();$('d2Yes').onclick=$('d2No').onclick=null;d.oncancel=null;res(v)};
+    $('d2Yes').onclick=()=>done(opts.input!==undefined?$('d2In').value:true);
+    $('d2No').onclick=()=>done(opts.input!==undefined?null:false);
+    d.oncancel=e=>{e.preventDefault();done(opts.input!==undefined?null:false)};
+    d.showModal();if($('d2In'))setTimeout(()=>$('d2In').focus(),50);
+  });
+}
+const say=msg=>ask(msg,{ok:true});
+function showCopy(txt){ask('این متن را انتخاب و کپی کنید:',{ok:true,html:`<textarea rows="6" readonly style="width:100%">${esc(txt)}</textarea>`})}
+
+/* ---------- calculations ---------- */
+const unitById=id=>S.units.find(u=>u.id===id);
+const unitName=u=>u?('واحد '+faD(u.no)+(u.name?' – '+u.name:'')):'واحد حذف‌شده';
+function sortedUnits(){return [...S.units].sort((a,b)=>(num(a.floor)-num(b.floor))||String(a.no).localeCompare(String(b.no),'fa',{numeric:true}))}
+function unitBalance(id){
+  const d=S.debits.filter(x=>x.unitId===id).reduce((a,x)=>a+x.amount,0);
+  const p=S.payments.filter(x=>x.unitId===id).reduce((a,x)=>a+x.amount,0);
+  return d-p;
+}
+function status(b){return b>0?'debt':b<0?'credit':'ok'}
+function statusTag(b){return b>0?'<span class="tag debt">بدهکار</span>':b<0?'<span class="tag credit">بستانکار</span>':'<span class="tag ok">تسویه</span>'}
+function fundMoves(){
+  const m=[];
+  S.payments.forEach(p=>m.push({date:p.date,amount:p.amount,desc:'پرداخت '+unitName(unitById(p.unitId))+(p.note?' ('+p.note+')':''),kind:'in'}));
+  S.incomes.forEach(i=>m.push({date:i.date,amount:i.amount,desc:i.desc||'ورودی',kind:'in'}));
+  S.expenses.filter(e=>e.paid).forEach(e=>m.push({date:e.paidDate||e.date,amount:-e.amount,desc:e.category+(e.desc?' – '+e.desc:''),kind:'out'}));
+  return m.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function fundBalance(){return S.settings.opening+fundMoves().reduce((a,x)=>a+x.amount,0)}
+function split(total,units,method){
+  const w=units.map(u=>method==='area'?num(u.area):method==='people'?num(u.people):1);
+  const sum=w.reduce((a,b)=>a+b,0); if(sum<=0) return null;
+  const r=+S.settings.round||1;
+  const out=w.map(x=>Math.round(total*x/sum/r)*r);
+  const diff=total-out.reduce((a,b)=>a+b,0);
+  if(diff){const i=out.indexOf(Math.max(...out));out[i]+=diff}
+  return out;
+}
+function periodsList(){
+  const set=new Set([per(today())]);
+  [...S.debits,...S.payments,...S.expenses,...S.incomes].forEach(x=>x.date&&set.add(per(x.date)));
+  return [...set].sort().reverse();
+}
+
+/* ---------- UI wiring ---------- */
+document.querySelectorAll('#nav button[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
+function show(v){
+  document.querySelectorAll('#nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('show',s.id==='v-'+v));
+  renderAll(); window.scrollTo(0,0);
+}
+document.addEventListener('input',e=>{
+  if(e.target.classList.contains('money')){
+    const el=e.target;const v=toEn(el.value).replace(/[^\d]/g,'');
+    el.value=v?Number(v).toLocaleString('fa-IR'):'';
+  }
+});
+function picker(id,checkedIds){
+  const units=sortedUnits();
+  $(id).innerHTML=units.length?units.map(u=>`<label><input type="checkbox" value="${u.id}" ${!checkedIds||checkedIds.includes(u.id)?'checked':''}> ${esc(faD(u.no))}</label>`).join(''):'<span class="hint">اول از بخش «واحدها» واحدها را اضافه کنید.</span>';
+}
+const picked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>unitById(i.value)).filter(Boolean);
+
+/* ---------- renderers ---------- */
+function renderAll(){
+  $('navTitle').innerHTML='مدیریت ساختمان<small>'+esc(S.settings.name)+'</small>';
+  document.title='مدیریت ساختمان – '+S.settings.name;
+  renderDash();renderUnits();renderChargeList();renderExpenses();renderPayments();renderReport();renderSettings();renderUsers();
+  if(ROLE==='viewer')renderViewer();
+  const opts=periodsList().map(p=>`<option value="${p}">${perLabel(p)}</option>`).join('');
+  ['exFilterP','pyFilterP'].forEach(id=>{const v=$(id).value;$(id).innerHTML='<option value="all">همه ماه‌ها</option>'+opts;if(v)$(id).value=v});
+  const pu=$('pyUnit').value;
+  $('pyUnit').innerHTML='<option value="">انتخاب واحد…</option>'+sortedUnits().map(u=>`<option value="${u.id}">${esc(unitName(u))}</option>`).join('');
+  if(pu&&unitById(pu))$('pyUnit').value=pu;
+}
+
+function renderDash(){
+  const fb=fundBalance();
+  const debts=S.units.map(u=>({u,b:unitBalance(u.id)}));
+  const totalDebt=debts.filter(x=>x.b>0).reduce((a,x)=>a+x.b,0);
+  const p=per(today());
+  const monthExp=S.expenses.filter(e=>per(e.date)===p).reduce((a,e)=>a+e.amount,0);
+  const unpaid=S.expenses.filter(e=>!e.paid);
+  $('stats').innerHTML=`
+    <div class="stat fund"><span>موجودی صندوق</span><b class="${fb<0?'':''}">${fa(fb)}</b><span>تومان</span></div>
+    <div class="stat"><span>طلب از واحدها</span><b class="${totalDebt?'neg':''}">${fa(totalDebt)}</b><span>${faD(debts.filter(x=>x.b>0).length)} واحد بدهکار</span></div>
+    <div class="stat"><span>هزینه‌های ${MONTHS[+p.slice(5)-1]}</span><b>${fa(monthExp)}</b><span>تومان</span></div>
+    <div class="stat"><span>قبض‌های پرداخت‌نشده</span><b class="${unpaid.length?'neg':''}">${fa(unpaid.reduce((a,e)=>a+e.amount,0))}</b><span>${faD(unpaid.length)} مورد</span></div>`;
+  // facade
+  if(!S.units.length){$('facade').innerHTML='<div class="empty">هنوز واحدی ثبت نشده.'+(ROLE==='admin'?'<br><button class="btn" style="margin-top:10px" onclick="show(\'units\');openUnitForm()">افزودن اولین واحد</button>':'')+'</div>'}
+  else{
+    const floors={};sortedUnits().forEach(u=>{(floors[u.floor||'0']=floors[u.floor||'0']||[]).push(u)});
+    const keys=Object.keys(floors).sort((a,b)=>num(b)-num(a));
+    $('facade').innerHTML=`<div class="building"><div class="roof">${esc(S.settings.name)}</div><div class="floors">${keys.map(k=>`
+      <div class="floor"><div class="fl">${num(k)===0?'همکف':'طبقه '+faD(k)}</div><div class="wins">${floors[k].map(u=>{const b=unitBalance(u.id);
+        return `<button class="win ${status(b)}" onclick="openStatement('${u.id}')" title="${esc(unitName(u))}"><b>${esc(faD(u.no))}</b><small>${esc(u.name||'—')}</small><small>${b>0?fa(b):b<0?'+'+fa(-b):'تسویه'}</small></button>`}).join('')}</div></div>`).join('')}
+      </div><div class="ground"><i></i></div>
+      <div class="legend"><span style="--c:var(--ok-soft)">تسویه</span><span style="--c:var(--debt)">بدهکار</span><span style="--c:var(--credit-soft)">بستانکار</span></div></div>`;
+  }
+  const dl=debts.filter(x=>x.b>0).sort((a,b)=>b.b-a.b);
+  $('debtors').innerHTML=dl.length?`<table>${dl.map(x=>`<tr class="click" onclick="openStatement('${x.u.id}')"><td>${esc(unitName(x.u))}</td><td class="num neg">${money(x.b)}</td></tr>`).join('')}</table>`:'<div class="empty">هیچ واحدی بدهکار نیست.</div>';
+  $('dashBills').innerHTML=unpaid.length?`<table>${unpaid.sort((a,b)=>(a.due||a.date).localeCompare(b.due||b.date)).map(e=>`<tr><td>${esc(e.category)}${e.desc?'<br><small class="hint">'+esc(e.desc)+'</small>':''}</td><td class="num">${money(e.amount)}</td><td class="num">${e.due?'مهلت '+faD(e.due):''}</td><td><button class="btn sm" onclick="payExpense('${e.id}')">پرداخت شد</button></td></tr>`).join('')}</table>`:'<div class="empty">قبض پرداخت‌نشده‌ای نیست.</div>';
+  // backup reminder
+  const lb=S.settings.lastBackup, hasData=S.units.length>0;
+  const old=!lb||(Date.now()-lb>7*864e5);
+  $('backupWarn').innerHTML=false?`<div class="warnbar"><span>${lb?'از آخرین پشتیبان بیش از یک هفته گذشته.':'هنوز از اطلاعات پشتیبان نگرفته‌اید.'} اگر مرورگر پاک شود، اطلاعات از بین می‌رود.</span><button class="btn sm" onclick="exportData()">دانلود پشتیبان</button></div>`:'';
+}
+
+function renderUnits(){
+  const us=sortedUnits();
+  $('unitsTable').innerHTML=us.length?`<table><thead><tr><th>واحد</th><th>طبقه</th><th>نام ساکن</th><th>تلفن</th><th>متراژ</th><th>نفرات</th><th>مانده</th><th>وضعیت</th><th class="noprint"></th></tr></thead><tbody>${us.map(u=>{const b=unitBalance(u.id);return `
+    <tr class="click" onclick="openStatement('${u.id}')"><td><b>${esc(faD(u.no))}</b></td><td>${num(u.floor)===0?'همکف':faD(u.floor)}</td><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right">${esc(faD(u.phone||''))}</td><td>${u.area?fa(u.area):'—'}</td><td>${u.people?fa(u.people):'—'}</td><td class="num">${fa(Math.abs(b))}</td><td>${statusTag(b)}</td>
+    <td class="noprint" onclick="event.stopPropagation()"><button class="link" onclick="openUnitForm('${u.id}')">ویرایش</button><button class="link del" onclick="delUnit('${u.id}')">حذف</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز واحدی ثبت نشده. با دکمه «افزودن واحد» شروع کنید.</div>';
+}
+
+function renderChargeList(){
+  const cs=[...S.charges].sort((a,b)=>b.period.localeCompare(a.period));
+  $('chargeList').innerHTML=cs.length?`<table><thead><tr><th>ماه</th><th>روش</th><th>تعداد واحد</th><th>جمع شارژ</th><th>توضیح</th><th class="noprint"></th></tr></thead><tbody>${cs.map(c=>`
+    <tr><td>${perLabel(c.period)}</td><td>${c.mode==='fixed'?'ثابت '+fa(c.value)+' برای هر واحد':c.mode==='perM2'?fa(c.value)+' به ازای هر متر':'تقسیم '+fa(c.value)+' ('+METHOD_LABEL[c.method]+')'}</td><td>${faD(c.unitIds.length)}</td><td class="num">${money(c.total)}</td><td>${esc(c.desc)}</td>
+    <td class="noprint"><button class="link del" onclick="delCharge('${c.id}')">حذف</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">هنوز شارژی صادر نشده.</div>';
+}
+
+function renderExpenses(){
+  const fp=$('exFilterP').value||'all',fs=$('exFilterS').value||'all';
+  const es=S.expenses.filter(e=>(fp==='all'||per(e.date)===fp)&&(fs==='all'||(fs==='paid')===!!e.paid)).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=es.reduce((a,e)=>a+e.amount,0);
+  $('expenseList').innerHTML=es.length?`<table><thead><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th><th>تقسیم بین واحدها</th><th>وضعیت</th><th class="noprint"></th></tr></thead><tbody>${es.map(e=>`
+    <tr><td class="num">${faD(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.desc)}</td><td class="num">${money(e.amount)}</td>
+    <td>${e.split?METHOD_LABEL[e.method]+'، '+faD(e.unitIds.length)+' واحد':'—'}</td>
+    <td>${e.paid?'<span class="tag ok">پرداخت شد</span>':'<span class="tag wait">پرداخت‌نشده</span>'+(e.due?'<br><small class="hint">مهلت '+faD(e.due)+'</small>':'')}</td>
+    <td class="noprint">${e.paid?'':`<button class="btn sm" onclick="payExpense('${e.id}')">پرداخت شد</button>`}<button class="link del" onclick="delExpense('${e.id}')">حذف</button></td></tr>`).join('')}
+    <tr><td colspan="3"><b>جمع</b></td><td class="num"><b>${money(total)}</b></td><td colspan="3"></td></tr></tbody></table>`:'<div class="empty">هزینه‌ای با این فیلتر پیدا نشد.</div>';
+}
+
+function renderPayments(){
+  const fp=$('pyFilterP').value||'all';
+  const rows=[...S.payments.map(p=>({...p,t:'unit'})),...S.incomes.map(i=>({...i,t:'other'}))].filter(x=>fp==='all'||per(x.date)===fp).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=rows.reduce((a,x)=>a+x.amount,0);
+  $('paymentList').innerHTML=rows.length?`<table><thead><tr><th>تاریخ</th><th>از طرف</th><th>مبلغ</th><th>روش / شرح</th><th class="noprint"></th></tr></thead><tbody>${rows.map(x=>`
+    <tr><td class="num">${faD(x.date)}</td><td>${x.t==='unit'?esc(unitName(unitById(x.unitId))):'سایر ورودی‌ها'}</td><td class="num">${money(x.amount)}</td><td>${esc(x.t==='unit'?[x.how,x.note].filter(Boolean).join(' – '):x.desc)}</td>
+    <td class="noprint"><button class="link del" onclick="${x.t==='unit'?'delPayment':'delIncome'}('${x.id}')">حذف</button></td></tr>`).join('')}
+    <tr><td colspan="2"><b>جمع</b></td><td class="num"><b>${money(total)}</b></td><td colspan="2"></td></tr></tbody></table>`:'<div class="empty">دریافتی‌ای ثبت نشده.</div>';
+}
+
+function renderReport(selId='rpPeriod',target='reportBody'){
+  const sel=$(selId);const v=sel.value;
+  sel.innerHTML=periodsList().map(p=>`<option value="${p}">${perLabel(p)}</option>`).join('');
+  if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;
+  const p=sel.value;
+  $('rpTitle').textContent=S.settings.name+' – گزارش '+perLabel(p);
+  const moves=fundMoves();
+  const before=S.settings.opening+moves.filter(m=>per(m.date)<p).reduce((a,m)=>a+m.amount,0);
+  const inMonth=moves.filter(m=>per(m.date)===p);
+  const unitIn=S.payments.filter(x=>per(x.date)===p).reduce((a,x)=>a+x.amount,0);
+  const otherIn=S.incomes.filter(x=>per(x.date)===p).reduce((a,x)=>a+x.amount,0);
+  const exps=S.expenses.filter(e=>e.paid&&per(e.paidDate||e.date)===p);
+  const byCat={};exps.forEach(e=>byCat[e.category]=(byCat[e.category]||0)+e.amount);
+  const out=exps.reduce((a,e)=>a+e.amount,0);
+  const charged=S.debits.filter(d=>d.period===p).reduce((a,d)=>a+d.amount,0);
+  const end=before+unitIn+otherIn-out;
+  const debtors=sortedUnits().map(u=>({u,b:unitBalance(u.id)})).filter(x=>x.b>0);
+  let run=before;
+  $(target).innerHTML=`
+  <div class="grid2">
+    <div class="panel"><h3>خلاصه ${perLabel(p)}</h3><table>
+      <tr><td>موجودی ابتدای ماه</td><td class="num">${money(before)}</td></tr>
+      <tr><td>دریافتی از واحدها</td><td class="num">${money(unitIn)}</td></tr>
+      <tr><td>سایر ورودی‌ها</td><td class="num">${money(otherIn)}</td></tr>
+      <tr><td>هزینه‌های پرداخت‌شده</td><td class="num neg">${money(out)}</td></tr>
+      <tr><td><b>موجودی پایان ماه</b></td><td class="num"><b>${money(end)}</b></td></tr>
+      <tr><td class="hint">بدهی ثبت‌شده برای واحدها در این ماه (شارژ و سهم هزینه‌ها)</td><td class="num hint">${money(charged)}</td></tr>
+    </table></div>
+    <div class="panel"><h3>هزینه‌ها به تفکیک نوع</h3>${Object.keys(byCat).length?`<table>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${money(v)}</td></tr>`).join('')}</table>`:'<div class="empty">هزینه‌ای در این ماه پرداخت نشده.</div>'}</div>
+  </div>
+  <div class="panel"><h3>گردش صندوق در ${perLabel(p)}</h3>${inMonth.length?`<div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>ورودی</th><th>خروجی</th><th>مانده</th></tr></thead><tbody>
+    <tr><td></td><td class="hint">مانده از قبل</td><td></td><td></td><td class="num">${fa(before)}</td></tr>
+    ${inMonth.map(m=>{run+=m.amount;return `<tr><td class="num">${faD(m.date)}</td><td>${esc(m.desc)}</td><td class="num">${m.amount>0?fa(m.amount):''}</td><td class="num neg">${m.amount<0?fa(-m.amount):''}</td><td class="num">${fa(run)}</td></tr>`}).join('')}
+  </tbody></table></div>`:'<div class="empty">در این ماه گردشی ثبت نشده.</div>'}</div>
+  <div class="panel"><h3>فهرست بدهکاران (تا امروز)</h3>${debtors.length?`<table>${debtors.map(x=>`<tr><td>${esc(unitName(x.u))}</td><td dir="ltr" style="text-align:right">${esc(faD(x.u.phone||''))}</td><td class="num neg">${money(x.b)}</td></tr>`).join('')}<tr><td colspan="2"><b>جمع</b></td><td class="num neg"><b>${money(debtors.reduce((a,x)=>a+x.b,0))}</b></td></tr></table>`:'<div class="empty">هیچ واحدی بدهکار نیست.</div>'}</div>`;
+}
+
+function renderSettings(){
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#v-settings'))return;
+  $('stName').value=S.settings.name;
+  $('stOpening').value=S.settings.opening?Number(S.settings.opening).toLocaleString('fa-IR'):'';
+  $('stRound').value=String(S.settings.round);
+  const lb=S.settings.lastBackup;
+  $('lastBk').textContent=lb?'آخرین فایل پشتیبان: '+new Date(lb).toLocaleDateString('fa-IR'):'هنوز فایل پشتیبانی دانلود نشده.';
+}
+
+/* ---------- dialogs ---------- */
+function openDlg(title,body,actions=''){$('dlgTitle').textContent=title;$('dlgBody').innerHTML=body;$('dlgActions').innerHTML=actions;$('dlg').showModal()}
+function closeDlg(){$('dlg').close()}
+
+function openUnitForm(id){
+  const u=id?unitById(id):{no:'',floor:'',name:'',phone:'',area:'',people:'',notes:''};
+  openDlg(id?'ویرایش '+unitName(u):'افزودن واحد',`
+    <div class="row"><div class="field"><label>شماره واحد</label><input type="text" id="fNo" value="${esc(u.no)}"></div>
+    <div class="field"><label>طبقه (همکف = ۰)</label><input type="text" id="fFloor" inputmode="numeric" value="${esc(u.floor)}"></div></div>
+    <div class="row"><div class="field"><label>نام ساکن یا مالک</label><input type="text" id="fName" value="${esc(u.name)}"></div>
+    <div class="field"><label>تلفن</label><input type="text" id="fPhone" inputmode="tel" value="${esc(u.phone)}"></div></div>
+    <div class="row"><div class="field"><label>متراژ (متر مربع)</label><input type="text" id="fArea" inputmode="numeric" value="${esc(u.area)}"></div>
+    <div class="field"><label>تعداد نفرات</label><input type="text" id="fPeople" inputmode="numeric" value="${esc(u.people)}"></div></div>
+    <div class="field"><label>یادداشت</label><input type="text" id="fNotes" value="${esc(u.notes)}"></div>
+    <p class="hint">متراژ و تعداد نفرات برای تقسیم خودکار هزینه‌ها استفاده می‌شود.</p>
+    <div class="row" style="gap:8px"><button class="btn" onclick="saveUnit('${id||''}')">ذخیره</button>${id?'':`<button class="btn ghost" onclick="saveUnit('',true)">ذخیره و افزودن واحد بعدی</button>`}</div>`);
+  setTimeout(()=>{const f=$('fNo');f&&f.focus()},50);
+}
+function saveUnit(id,again){
+  const d={no:toEn($('fNo').value).trim(),floor:String(num($('fFloor').value)),name:$('fName').value.trim(),phone:toEn($('fPhone').value).trim(),area:num($('fArea').value)||'',people:num($('fPeople').value)||'',notes:$('fNotes').value.trim()};
+  if(!d.no){say('شماره واحد را وارد کنید.');return}
+  if(S.units.some(u=>u.no===d.no&&u.id!==id)){say('واحدی با این شماره قبلاً ثبت شده.');return}
+  if(id)Object.assign(unitById(id),d);else S.units.push({id:uid(),...d});
+  save();renderAll();toast(id?'واحد ویرایش شد':'واحد اضافه شد');
+  if(again){const f=d.floor;openUnitForm();$('fFloor').value=faD(f)}else closeDlg();
+}
+async function delUnit(id){
+  const has=S.debits.some(x=>x.unitId===id)||S.payments.some(x=>x.unitId===id);
+  if(has){say('این واحد حساب ثبت‌شده دارد و نمی‌شود حذفش کرد. اگر ساکن عوض شده، فقط نام را ویرایش کنید.');return}
+  if(!await ask('این واحد حذف شود؟'))return;
+  S.units=S.units.filter(u=>u.id!==id);save();renderAll();toast('واحد حذف شد');
+}
+
+function openStatement(id){
+  const u=unitById(id);
+  const rows=[...S.debits.filter(x=>x.unitId===id).map(x=>({date:x.date,desc:x.desc,deb:x.amount,cred:0})),
+             ...S.payments.filter(x=>x.unitId===id).map(x=>({date:x.date,desc:'پرداخت'+(x.how?' ('+x.how+')':'')+(x.note?' – '+x.note:''),deb:0,cred:x.amount}))]
+             .sort((a,b)=>a.date.localeCompare(b.date)||(b.deb-a.deb));
+  let run=0;const b=unitBalance(id);
+  openDlg('صورت‌حساب '+unitName(u),`
+    <p class="printhead"><b>${esc(S.settings.name)}</b> – تاریخ ${faD(today())}</p>
+    <p>طبقه ${num(u.floor)===0?'همکف':faD(u.floor)}${u.area?' · '+fa(u.area)+' متر':''}${u.people?' · '+fa(u.people)+' نفر':''}${u.phone?' · تلفن '+esc(faD(u.phone)):''}</p>
+    <div class="preview" style="font-size:15px">مانده حساب: <b class="${b>0?'neg':''}">${fa(Math.abs(b))} تومان</b> ${statusTag(b)}</div>
+    ${rows.length?`<div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>بدهکار</th><th>پرداختی</th><th>مانده</th></tr></thead><tbody>${rows.map(r=>{run+=r.deb-r.cred;return `<tr><td class="num">${faD(r.date)}</td><td>${esc(r.desc)}</td><td class="num">${r.deb?fa(r.deb):''}</td><td class="num">${r.cred?fa(r.cred):''}</td><td class="num">${fa(Math.abs(run))}${run<0?' بس':''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">هنوز گردشی برای این واحد ثبت نشده.</div>'}
+    ${ROLE==='admin'?`<div class="row noprint" style="gap:8px;margin-top:14px"><button class="btn" onclick="closeDlg();show('payments');$('pyUnit').value='${id}';fillDebt()">ثبت پرداخت برای این واحد</button><button class="btn ghost" onclick="copyReminder('${id}')">کپی متن یادآوری بدهی</button></div>`:''}`,
+    `<button class="btn ghost sm" onclick="printDlg()">چاپ</button>`);
+}
+function printDlg(){document.body.classList.add('print-dlg');window.print();setTimeout(()=>document.body.classList.remove('print-dlg'),500)}
+function copyReminder(id){
+  const u=unitById(id),b=unitBalance(id);
+  const txt=b>0?`سلام${u.name?' '+u.name+' عزیز':''}،\nمانده بدهی واحد ${faD(u.no)} به صندوق ${S.settings.name} تا تاریخ ${faD(today())} مبلغ ${fa(b)} تومان است. لطفاً در اولین فرصت پرداخت فرمایید.\nبا تشکر، مدیریت ساختمان`:`سلام، حساب واحد ${faD(u.no)} تسویه است. با تشکر.`;
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('متن کپی شد؛ در پیامک یا واتس‌اپ بچسبانید')).catch(()=>showCopy(txt));
+}
+
+/* ---------- charges ---------- */
+function chargeCalc(){
+  const mode=$('chMode').value,val=num($('chValue').value),units=picked('chUnits');
+  if(!val||!units.length)return null;
+  let amts;
+  if(mode==='fixed')amts=units.map(()=>val);
+  else if(mode==='perM2'){const r=+S.settings.round||1;if(units.some(u=>!num(u.area)))return{err:'متراژ بعضی واحدها وارد نشده.'};amts=units.map(u=>Math.round(num(u.area)*val/r)*r)}
+  else{amts=split(val,units,$('chMethod').value);if(!amts)return{err:'برای این روش، متراژ یا تعداد نفرات واحدها را وارد کنید.'}}
+  return{units,amts,total:amts.reduce((a,b)=>a+b,0)};
+}
+function chargePreview(){
+  const mode=$('chMode').value;
+  $('chMethodBox').style.display=mode==='split'?'':'none';
+  $('chValLabel').textContent=mode==='fixed'?'مبلغ شارژ هر واحد (تومان)':mode==='perM2'?'مبلغ به ازای هر متر مربع (تومان)':'مبلغ کل (تومان)';
+  const c=chargeCalc();
+  $('chPreview').innerHTML=!c?'':c.err?`<div class="preview neg">${c.err}</div>`:`<div class="preview">${c.units.map((u,i)=>`واحد ${esc(faD(u.no))}: <b>${fa(c.amts[i])}</b>`).join(' ، ')}<br>جمع: <b>${fa(c.total)} تومان</b></div>`;
+}
+async function issueCharge(){
+  const y=num($('chYear').value),m=+$('chMonth').value;
+  if(y<1300||y>1500){say('سال را درست وارد کنید (مثلاً ۱۴۰۵).');return}
+  const c=chargeCalc();
+  if(!c){say('مبلغ را وارد کنید و حداقل یک واحد انتخاب کنید.');return}
+  if(c.err){say(c.err);return}
+  const period=`${y}/${pad(m)}`;
+  if(S.charges.some(x=>x.period===period)&&!await ask('برای '+perLabel(period)+' قبلاً شارژ صادر شده. دوباره صادر شود؟'))return;
+  const id=uid(),desc=$('chDesc').value.trim()||'شارژ '+perLabel(period),date=period+'/01';
+  S.charges.push({id,period,date,mode:$('chMode').value,value:num($('chValue').value),method:$('chMethod').value,unitIds:c.units.map(u=>u.id),total:c.total,desc});
+  c.units.forEach((u,i)=>S.debits.push({id:uid(),unitId:u.id,amount:c.amts[i],date,period,source:'charge',refId:id,desc}));
+  save();$('chValue').value='';$('chDesc').value='';chargePreview();renderAll();toast('شارژ '+perLabel(period)+' ثبت شد');
+}
+async function delCharge(id){
+  if(!await ask('این شارژ و بدهی‌هایی که برای واحدها ایجاد کرده حذف شود؟'))return;
+  S.charges=S.charges.filter(c=>c.id!==id);S.debits=S.debits.filter(d=>d.refId!==id);save();renderAll();toast('شارژ حذف شد');
+}
+
+/* ---------- expenses ---------- */
+function toggleDue(){$('exDueBox').style.display=$('exPaid').value==='0'?'':'none'}
+function toggleSplit(){$('exSplitBox').style.display=$('exSplit').checked?'':'none';expensePreview()}
+function expensePreview(){
+  if(!$('exSplit').checked){$('exPreview').innerHTML='';return}
+  const amt=num($('exAmount').value),units=picked('exUnits');
+  if(!amt||!units.length){$('exPreview').innerHTML='';return}
+  const a=split(amt,units,$('exMethod').value);
+  $('exPreview').innerHTML=a?`<div class="preview">سهم هر واحد: ${units.map((u,i)=>`واحد ${esc(faD(u.no))}: <b>${fa(a[i])}</b>`).join(' ، ')}</div>`:'<div class="preview neg">برای این روش، متراژ یا تعداد نفرات واحدها را وارد کنید.</div>';
+}
+function addExpense(){
+  let cat=$('exCat').value;if(cat==='سایر'&&$('exCatOther').value.trim())cat=$('exCatOther').value.trim();
+  const amount=num($('exAmount').value),date=normDate($('exDate').value),paid=$('exPaid').value==='1';
+  if(!amount){say('مبلغ را وارد کنید.');return}
+  if(!date){say('تاریخ را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.');return}
+  let due=null;if(!paid&&$('exDue').value.trim()){due=normDate($('exDue').value);if(!due){say('مهلت پرداخت را به شکل ۱۴۰۵/۰۷/۱۵ وارد کنید.');return}}
+  const e={id:uid(),date,category:cat,amount,desc:$('exDesc').value.trim(),paid,paidDate:paid?date:null,due,split:$('exSplit').checked,method:$('exMethod').value,unitIds:[]};
+  if(e.split){
+    const units=picked('exUnits');if(!units.length){say('حداقل یک واحد برای تقسیم انتخاب کنید.');return}
+    const a=split(amount,units,e.method);if(!a){say('برای این روش، متراژ یا تعداد نفرات واحدها را وارد کنید.');return}
+    e.unitIds=units.map(u=>u.id);
+    units.forEach((u,i)=>S.debits.push({id:uid(),unitId:u.id,amount:a[i],date,period:per(date),source:'expense',refId:e.id,desc:'سهم '+cat+(e.desc?' – '+e.desc:'')}));
+  }
+  S.expenses.push(e);save();
+  $('exAmount').value='';$('exDesc').value='';$('exDue').value='';$('exCatOther').value='';expensePreview();renderAll();toast('هزینه ثبت شد');
+}
+async function payExpense(id){
+  const e=S.expenses.find(x=>x.id===id);
+  const d=await ask('تاریخ پرداخت:',{input:faD(today())});if(d===null)return;
+  const nd=normDate(d);if(!nd){say('تاریخ را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.');return}
+  e.paid=true;e.paidDate=nd;save();renderAll();toast('به‌عنوان پرداخت‌شده ثبت شد');
+}
+async function delExpense(id){
+  const e=S.expenses.find(x=>x.id===id);
+  if(!await ask('این هزینه حذف شود؟'+(e.split?'\nسهم‌هایی که برای واحدها ثبت شده هم حذف می‌شود.':'')))return;
+  S.expenses=S.expenses.filter(x=>x.id!==id);S.debits=S.debits.filter(d=>d.refId!==id);save();renderAll();toast('هزینه حذف شد');
+}
+
+/* ---------- payments ---------- */
+function fillDebt(){
+  const id=$('pyUnit').value;if(!id){$('pyDebt').textContent='';return}
+  const b=unitBalance(id);
+  $('pyDebt').innerHTML=b>0?'بدهی فعلی: <b class="neg">'+fa(b)+' تومان</b>':b<0?'این واحد '+fa(-b)+' تومان بستانکار است.':'حساب این واحد تسویه است.';
+  if(b>0)$('pyAmount').value=Number(b).toLocaleString('fa-IR');
+}
+function addPayment(){
+  const unitId=$('pyUnit').value,amount=num($('pyAmount').value),date=normDate($('pyDate').value);
+  if(!unitId){say('واحد را انتخاب کنید.');return}
+  if(!amount){say('مبلغ را وارد کنید.');return}
+  if(!date){say('تاریخ را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.');return}
+  S.payments.push({id:uid(),unitId,amount,date,how:$('pyHow').value,note:$('pyNote').value.trim()});
+  save();$('pyAmount').value='';$('pyNote').value='';renderAll();fillDebt();toast('پرداخت ثبت شد');
+}
+function addIncome(){
+  const amount=num($('inAmount').value),date=normDate($('inDate').value);
+  if(!amount){say('مبلغ را وارد کنید.');return}
+  if(!date){say('تاریخ را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.');return}
+  S.incomes.push({id:uid(),amount,date,desc:$('inDesc').value.trim()||'ورودی متفرقه'});
+  save();$('inAmount').value='';$('inDesc').value='';renderAll();toast('ورودی ثبت شد');
+}
+async function delPayment(id){if(!await ask('این پرداخت حذف شود؟'))return;S.payments=S.payments.filter(x=>x.id!==id);save();renderAll();toast('حذف شد')}
+async function delIncome(id){if(!await ask('این ورودی حذف شود؟'))return;S.incomes=S.incomes.filter(x=>x.id!==id);save();renderAll();toast('حذف شد')}
+
+/* ---------- settings & backup ---------- */
+function saveSettings(){
+  S.settings.name=$('stName').value.trim()||'ساختمان من';
+  S.settings.opening=num($('stOpening').value);
+  S.settings.round=+$('stRound').value;
+  save();document.activeElement.blur();renderAll();toast('تنظیمات ذخیره شد');
+}
+async function exportData(){
+  const data=JSON.stringify(S,null,1);
+  const filename='backup-sakhteman-'+today().replace(/\//g,'-')+'.json';
+  let file=null;try{file=new File([data],filename,{type:'application/json'})}catch(e){}
+  if(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:filename})}catch(e){if(e&&e.name==='AbortError')return}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  }
+  S.settings.lastBackup=Date.now();save();renderAll();toast('فایل پشتیبان ذخیره شد');
+}
+function importData(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.units))throw 0;
+    if(!await ask('همه اطلاعات فعلی با اطلاعات این فایل جایگزین شود؟'))return;
+    S=fromData(d);save();renderAll();toast('اطلاعات بازگردانی شد');
+  }catch(e){say('این فایل، فایل پشتیبان این برنامه نیست.')}input.value=''};
+  r.readAsText(f);
+}
+async function resetAll(){
+  if(!await ask('همه اطلاعات پاک شود؟ این کار برگشت‌پذیر نیست.'))return;
+  if(!await ask('مطمئن هستید؟ پیشنهاد می‌شود اول پشتیبان بگیرید.'))return;
+  S=blank();save();renderAll();toast('همه اطلاعات پاک شد');
+}
+
+/* ---------- init ---------- */
+(function init(){
+  const t=today();
+  $('chYear').value=faD(t.slice(0,4));
+  $('chMonth').innerHTML=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  $('chMonth').value=String(+t.slice(5,7));
+  $('exCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+  $('exCat').onchange=()=>$('exCatOtherBox').style.display=$('exCat').value==='سایر'?'':'none';
+  document.querySelectorAll('input.date').forEach(i=>{if(i.id!=='exDue')i.value=faD(t)});
+  renderAll();
+  picker('chUnits');picker('exUnits');
+  // refresh unit pickers whenever units change
+  const _r=renderAll;renderAll=function(){_r();const a=[...$('chUnits').querySelectorAll('input')].length,b=S.units.length;if(a!==b){picker('chUnits');picker('exUnits')}};
+  chargePreview();
+  connect();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
