@@ -91,8 +91,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (b != null) web.restoreState(b);
-        else web.loadUrl(BASE + "index.html");
+        // برنامه تک‌صفحه‌ای است؛ همیشه صفحه اصلی را باز کن (restoreState گاهی صفحه سفید می‌دهد)
+        web.loadUrl(BASE + "index.html");
     }
 
     static String mime(String p) {
@@ -118,15 +118,34 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle o) {
-        super.onSaveInstanceState(o);
-        web.saveState(o);
+    protected void onPause() {
+        super.onPause();
+        web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.removeJavascriptInterface("AndroidBridge");
+        web.destroy();
+        super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // اول پنجره باز داخل برنامه بسته شود؛ اگر اطلاعات در حال ذخیره است، از برنامه خارج نشو
+        web.evaluateJavascript("(window.androidBack?androidBack():'exit')", new ValueCallback<String>() {
+            public void onReceiveValue(String v) {
+                if (v != null && v.contains("handled")) return;
+                if (web.canGoBack()) web.goBack();
+                else MainActivity.super.onBackPressed();
+            }
+        });
     }
 
     class Bridge {
