@@ -1,5 +1,5 @@
 // Version of the app shell. Change this on every release so old caches are cleared.
-const VERSION='1.0.0';
+const VERSION='2.0.0';
 const CACHE='sakhteman-fb-'+VERSION;
 const FILES=['./','index.html','config.js','font.woff2','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{

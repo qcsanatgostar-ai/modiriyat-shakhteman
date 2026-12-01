@@ -147,6 +147,18 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 .vtop h3{margin:0}
 .vtop select{width:auto}
 .roleb{font-size:12px;border-radius:20px;padding:1px 10px;background:var(--brand-soft);color:var(--brand);font-weight:700}
+.homecard{width:min(560px,100%)}
+.hhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.hhead h2{margin:0}.hhead small{display:block;color:var(--muted);font-size:13px;word-break:break-all}
+.authcard .hhead .btn,.authcard .hrow .btn{width:auto;margin-top:0;white-space:nowrap}
+.blist{margin-bottom:6px}
+.bitem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;text-align:right;font-size:16px;color:var(--ink)}
+.bitem:hover{border-color:var(--brand)}
+.bitem b{overflow-wrap:anywhere}
+.hsec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.hsec h3{margin-bottom:4px}.hsec .hint{margin:0 0 10px}
+.hrow{display:flex;gap:8px}.hrow input{flex:1;min-width:0}
+.vbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .navuser{font-size:12px;opacity:.85;margin-bottom:6px;word-break:break-all}
 [hidden]{display:none!important}
 @media (max-width:900px){
@@ -179,20 +191,23 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 <div id="authScreen" class="auth" hidden>
   <div class="authcard">
     <img src="icon-192.png" alt="" class="authmark">
+    <div id="aJoinNote" class="preview" hidden>برای عضویت در ساختمانی که به آن دعوت شده‌اید، اول وارد شوید. اگر حساب ندارید، «ساخت حساب جدید» را بزنید.</div>
     <div id="aLogin" hidden>
-      <h2>ورود</h2><p class="sub">با ایمیل و رمزی که مدیر ساختمان برایتان ساخته وارد شوید.</p>
+      <h2>ورود</h2><p class="sub">با ایمیل و رمز خود وارد شوید.</p>
       <div class="field"><label>ایمیل</label><input type="text" id="liEmail" inputmode="email" autocomplete="username" dir="ltr"></div>
       <div class="field"><label>رمز</label><input type="password" id="liPass" autocomplete="current-password" dir="ltr" onkeydown="if(event.key==='Enter')login()"></div>
       <button class="btn" onclick="login()">ورود</button>
+      <button class="btn ghost" onclick="screenOf('signup')">ساخت حساب جدید</button>
       <p style="text-align:center;margin:12px 0 0"><button class="link" onclick="forgot()">رمز را فراموش کرده‌ام</button></p>
     </div>
-    <div id="aSetup" hidden>
-      <h2>ساخت حساب مدیر</h2><p class="sub">اولین بار است که برنامه باز می‌شود. حساب مدیر ساختمان را بسازید؛ این حساب همه اختیارات را دارد.</p>
-      <div class="field"><label>نام شما</label><input type="text" id="suName"></div>
+    <div id="aSignup" hidden>
+      <h2>ساخت حساب جدید</h2><p class="sub">با این حساب می‌توانید ساختمان خودتان را بسازید، یا با لینک دعوت عضو ساختمانی شوید که مدیرش شما را دعوت کرده.</p>
+      <div class="field"><label>نام شما</label><input type="text" id="suName" autocomplete="name"></div>
       <div class="field"><label>ایمیل</label><input type="text" id="suEmail" inputmode="email" autocomplete="username" dir="ltr"></div>
       <div class="field"><label>رمز (حداقل ۶ حرف)</label><input type="password" id="suPass" autocomplete="new-password" dir="ltr"></div>
-      <div class="field"><label>تکرار رمز</label><input type="password" id="suPass2" autocomplete="new-password" dir="ltr"></div>
-      <button class="btn" onclick="setupOwner()">ساخت حساب مدیر</button>
+      <div class="field"><label>تکرار رمز</label><input type="password" id="suPass2" autocomplete="new-password" dir="ltr" onkeydown="if(event.key==='Enter')signup()"></div>
+      <button class="btn" onclick="signup()">ساخت حساب</button>
+      <p style="text-align:center;margin:12px 0 0"><button class="link" onclick="screenOf('login')">حساب دارم؛ ورود</button></p>
     </div>
     <div id="aMsg" hidden><h2 id="aMsgTitle"></h2><p class="sub" id="aMsgText"></p><div id="aMsgBtn"></div></div>
     <p class="autherr" id="aErr"></p>
@@ -200,8 +215,20 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
   </div>
 </div>
 
+<div id="homeScreen" class="auth" hidden>
+  <div class="authcard homecard">
+    <div class="hhead"><div><h2>ساختمان‌های من</h2><small id="hUser" dir="ltr"></small></div><button class="btn ghost sm" onclick="logout()">خروج از حساب</button></div>
+    <div id="bList" class="blist"></div>
+    <div class="hsec"><h3>ساختن ساختمان جدید</h3><p class="hint">شما مالک و مدیر این ساختمان می‌شوید و می‌توانید ساکنین را دعوت کنید.</p>
+      <div class="hrow"><input type="text" id="nbName" maxlength="200" placeholder="نام ساختمان" onkeydown="if(event.key==='Enter')createBuilding()"><button class="btn" onclick="createBuilding()">ساختن</button></div></div>
+    <div class="hsec"><h3>عضویت با کد دعوت</h3><p class="hint">لینک یا کدی را که مدیر ساختمان برایتان فرستاده اینجا بچسبانید.</p>
+      <div class="hrow"><input type="text" id="jnCode" dir="ltr" autocomplete="off" onkeydown="if(event.key==='Enter')homeJoin()"><button class="btn" onclick="homeJoin()">عضویت</button></div></div>
+    <p class="ver appver"></p>
+  </div>
+</div>
+
 <div id="viewerApp" class="vapp" hidden>
-  <header class="vhead"><div><b id="vName"></b><small id="vUser"></small></div><button class="btn ghost sm" onclick="logout()">خروج</button></header>
+  <header class="vhead"><div><b id="vName"></b><small id="vUser"></small></div><div class="vbtns"><button class="btn ghost sm" onclick="goHome()">تغییر ساختمان</button><button class="btn ghost sm" onclick="logout()">خروج</button></div></header>
   <div class="vboard">
     <div><span>موجودی صندوق</span><b id="vFund"></b><span>تومان</span></div>
     <div class="sec"><span>طلب از واحدها</span><b id="vDebt"></b><span id="vDebtN"></span></div>
@@ -219,6 +246,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <div class="vtop"><h3>گزارش ماهانه صندوق</h3><select id="vRpP" onchange="renderViewer()"></select></div>
     <div id="vRep"></div>
   </section>
+  <p style="text-align:center;margin:18px 0 0"><button class="link del" onclick="leaveBuilding()">خروج از این ساختمان</button></p>
   <p class="ver appver"></p>
 </div>
 
@@ -233,6 +261,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <button data-view="report">گزارش صندوق</button>
     <button data-view="users">کاربران</button>
     <button data-view="settings">تنظیمات و پشتیبان</button>
+    <button onclick="goHome()">تغییر ساختمان</button>
     <button class="mobonly" onclick="logout()">خروج</button>
     <div class="foot"><div class="navuser" id="navUser"></div><div id="syncState">در حال اتصال…</div><button onclick="logout()" style="padding:6px 0;margin-top:8px;font-size:13px">خروج از حساب</button><div class="appver" style="margin-top:6px"></div></div>
   </nav>
@@ -396,9 +425,22 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <!-- USERS -->
     <section class="view" id="v-users">
       <h2>کاربران</h2>
-      <p class="sub">برای ساکنین یا هیئت‌مدیره حساب بسازید. «فقط مشاهده» همه اطلاعات را می‌بیند ولی نمی‌تواند چیزی را تغییر دهد. «مدیر» همه اختیارات را دارد.</p>
+      <p class="sub">اعضای این ساختمان. «فقط مشاهده» همه اطلاعات را می‌بیند ولی نمی‌تواند چیزی را تغییر دهد. «مدیر» همه اختیارات را دارد. مالک ساختمان را نمی‌شود حذف کرد.</p>
       <div class="panel">
-        <h3>افزودن کاربر</h3>
+        <h3>دعوت با لینک</h3>
+        <p class="hint" style="margin:-6px 0 12px">ساده‌ترین راه: یک لینک دعوت بسازید و در واتس‌اپ یا پیامک بفرستید. هر کس لینک را باز کند و حساب بسازد یا وارد شود، با دسترسی انتخاب‌شده عضو این ساختمان می‌شود. هر لینک تا پایان مهلتش برای چند نفر کار می‌کند.</p>
+        <div class="row">
+          <div class="field"><label>نوع دسترسی</label><select id="ivRole"><option value="viewer">فقط مشاهده</option><option value="admin">مدیر (ویرایش)</option></select></div>
+          <div class="field"><label>اعتبار لینک</label><select id="ivDays"><option value="1">۱ روز</option><option value="3">۳ روز</option><option value="7" selected>۷ روز</option><option value="30">۳۰ روز</option></select></div>
+        </div>
+        <button class="btn" onclick="makeInvite()">ساخت لینک دعوت</button>
+        <h3 style="margin-top:22px">لینک‌های دعوت</h3>
+        <div class="tablewrap" id="invitesList"></div>
+      </div>
+      <div class="panel"><h3>فهرست کاربران</h3><div class="tablewrap" id="usersList"></div></div>
+      <div class="panel">
+        <h3>ساخت حساب برای یک نفر</h3>
+        <p class="hint" style="margin:-6px 0 12px">اگر آن شخص خودش نمی‌تواند حساب بسازد، اینجا با ایمیل و یک رمز اولیه برایش حساب بسازید.</p>
         <div class="row">
           <div class="field"><label>نام (مثلاً واحد ۳ – آقای رضایی)</label><input type="text" id="uName"></div>
           <div class="field"><label>ایمیل</label><input type="text" id="uEmail" inputmode="email" dir="ltr"></div>
@@ -410,7 +452,6 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
         <button class="btn" onclick="addUser()">ساخت حساب</button>
         <p class="hint">بعد از ساخت، ایمیل و رمز را برای آن شخص بفرستید. خودش بعداً می‌تواند با «رمز را فراموش کرده‌ام» رمزش را عوض کند.</p>
       </div>
-      <div class="panel"><h3>فهرست کاربران</h3><div class="tablewrap" id="usersList"></div></div>
     </section>
 
     <!-- SETTINGS -->
@@ -420,7 +461,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
       <div class="grid2">
         <div class="panel">
           <h3>مشخصات ساختمان</h3>
-          <div class="field"><label>نام ساختمان</label><input type="text" id="stName"></div>
+          <div class="field"><label>نام ساختمان</label><input type="text" id="stName" maxlength="200"></div>
           <div class="field"><label>موجودی اولیه صندوق (تومان)</label><input type="text" id="stOpening" class="money" inputmode="numeric"><p class="hint">مبلغی که موقع شروع استفاده از برنامه در صندوق بوده.</p></div>
           <div class="field"><label>گرد کردن سهم هر واحد</label>
             <select id="stRound"><option value="1">بدون گرد کردن</option><option value="100">به ۱۰۰ تومان</option><option value="1000">به ۱٬۰۰۰ تومان</option><option value="10000">به ۱۰٬۰۰۰ تومان</option></select></div>
@@ -439,6 +480,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
           <button class="btn danger" onclick="resetAll()">پاک کردن کامل</button>
         </div>
       </div>
+      <div class="panel" id="bldgPanel"></div>
       <p class="ver appver"></p>
     </section>
   </main>
@@ -465,7 +507,7 @@ try{
 </script>
 <script>
 /* ---------- helpers ---------- */
-const APP_VERSION='۱.۰';
+const APP_VERSION='۲.۰';
 const KEY='modiriat_sakhteman_v1';
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const CATS=['نظافت','سرویس آسانسور','قبض برق مشاع','قبض آب','قبض گاز','تعمیرات','نگهبانی / سرایداری','باغبانی','خرید لوازم','سایر'];
@@ -540,9 +582,11 @@ function fromDocs(r){
 }
 async function retry(fn){try{return await fn()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*900));return await fn()}throw e}}
 async function flush(){
+  // GEN changes whenever another building is opened; a write that belongs to the old building must not touch the new one's state
+  const gen=GEN,db=DB;if(!db)return;
   const docs=buildDocs(S);
-  for(const [p,b] of Object.entries(docs)){const j=JSON.stringify(b);if(synced[p]!==j){await retry(()=>DB.doc(p).set(b));synced[p]=j}}
-  for(const p of Object.keys(synced))if(!docs[p]){await retry(()=>DB.doc(p).delete());delete synced[p]}
+  for(const [p,b] of Object.entries(docs)){const j=JSON.stringify(b);if(synced[p]!==j){await retry(()=>db.doc(p).set(b));if(gen!==GEN)return;synced[p]=j}}
+  for(const p of Object.keys(synced))if(!docs[p]){await retry(()=>db.doc(p).delete());if(gen!==GEN)return;delete synced[p]}
 }
 function save(){
   if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
@@ -564,40 +608,68 @@ function setSync(st,e){
   if(st==='error'){
     const quota=e&&/quota|resource-exhausted/.test(e.code||''),denied=e&&e.code==='permission-denied';
     if(!b){b=document.createElement('div');b.id='offbar';b.className='warnbar';b.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100;width:min(560px,94vw);box-shadow:0 4px 20px rgba(0,0,0,.25)';document.body.appendChild(b)}
-    b.innerHTML='<span>'+(quota?'سهمیه یا فضای ذخیره‌سازی پر شده؛ آخرین تغییرات ذخیره نشد.':denied?'این حساب اجازه ذخیره تغییرات را ندارد. با مدیر اصلی ساختمان تماس بگیرید.':'آخرین تغییرات ذخیره نشد. اتصال اینترنت را بررسی کنید.')+'</span><button class="btn sm" onclick="save()">دوباره امتحان کن</button>';
-  }else if(b&&st==='ok')b.remove();
+    b.innerHTML='<span>'+(quota?'سهمیه یا فضای ذخیره‌سازی پر شده؛ آخرین تغییرات ذخیره نشد.':denied?'اجازه ذخیره تغییرات داده نشد. اگر شما مدیر این ساختمان هستید، احتمالاً قوانین امنیتی جدید هنوز در Firebase منتشر نشده است.':'آخرین تغییرات ذخیره نشد. اتصال اینترنت را بررسی کنید.')+'</span><button class="btn sm" onclick="save()">دوباره امتحان کن</button>';
+  }else if(b&&(st==='ok'||st==='local'))b.remove();
 }
-let unsubs=[],roleUnsub=null;
+let unsubs=[];
 function watch(col){
+  const gen=GEN;
   const u=DB.collection(col).onSnapshot(snap=>{
+    if(gen!==GEN)return;
     Object.keys(remote).filter(k=>k.startsWith(col+'/')).forEach(k=>delete remote[k]);
     snap.docs.forEach(d=>{if(d.exists)remote[col+'/'+d.id]=d.data()});
     ready[col]=true;
     if(ready.meta&&ready.months){if(!loaded){loaded=true;$('loading').style.display='none';setSync('ok')}applyRemote()}
   },err=>{
-    if(err&&err.code==='permission-denied'){authMsg('دسترسی ندارید','دسترسی این حساب برداشته شده. با مدیر ساختمان تماس بگیرید.',true);return}
-    setTimeout(()=>{if(DB)watch(col)},3000);
+    if(gen!==GEN)return;
+    if(err&&err.code==='permission-denied'){
+      // if the member's access was removed, the member watcher handles it first; otherwise the rules are the likely cause
+      setTimeout(()=>{if(gen!==GEN)return;showHome();say('اطلاعات این ساختمان باز نشد، چون اجازه دسترسی داده نشد.\nاگر هنوز عضو این ساختمان هستید، احتمالاً '+RULES_MSG)},600);
+      return;
+    }
+    setTimeout(()=>{if(gen===GEN&&DB)watch(col)},3000);
   });
   unsubs.push(u);return u;
 }
-function stopWatch(){if(roleUnsub){try{roleUnsub()}catch(e){}roleUnsub=null}unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];DB=null;remote={};synced={};ready={meta:false,months:false};loaded=false;S=blank()}
 
-/* ---------- Firebase: sign-in and roles ---------- */
-let FBAPP=null,AUTH=null,FS=null,ROLE=null,ME=null,settingUp=false,usersUnsub=null,USERS=[],OWNER=null;
-function fsAdapter(){return{
-  doc:p=>({set:b=>FB.setDoc(FB.doc(FS,p),b),delete:()=>FB.deleteDoc(FB.doc(FS,p))}),
-  collection:c=>({onSnapshot:(next,err)=>FB.onSnapshot(FB.collection(FS,c),q=>next({docs:q.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()}))}),err)})
+/* ---------- Firebase: accounts, buildings and roles ---------- */
+const SITE_URL='https://qcsanatgostar-ai.github.io/modiriyat-shakhteman/';
+const RULES_MSG='قوانین امنیتی جدید هنوز در Firebase منتشر نشده؛ برای همین این کار انجام نشد. مدیر اصلی برنامه باید یک بار فایل online/firestore.rules را طبق راهنما در کنسول Firebase منتشر کند. بعد دوباره امتحان کنید.';
+const ROLE_LABEL={admin:'مدیر',viewer:'فقط مشاهده',disabled:'حذف‌شده'};
+const ID_RE=/^[A-Za-z0-9]{20}$/;  // building ids: exactly 20 letters/digits (checked by the security rules too)
+let FBAPP=null,AUTH=null,FS=null,ME=null,ROLE=null,BID=null,BLDG=null,GEN=0;
+let DIR={},dirUnsub=null,dirReady=false,PENDING_JOIN=null,busy=false;
+let memberUnsub=null,bldgUnsub=null,usersUnsub=null,invitesUnsub=null,USERS=[],INVITES=[];
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const ref=p=>FB.doc(FS,p);
+const bpath=p=>'buildings/'+BID+'/'+p;
+const nameKey=email=>'sakhteman.name:'+String(email||'').trim().toLowerCase();
+const myName=()=>(LS.get(nameKey(ME&&ME.email))||String((ME&&ME.email)||'').split('@')[0]).slice(0,200);
+const bName=()=>(BLDG&&BLDG.name)||S.settings.name||'ساختمان';
+const fsErr=e=>e&&e.code==='permission-denied'?RULES_MSG:authErr(e);
+const faDate=ms=>new Date(ms).toLocaleDateString('fa-IR');
+function randId(n){
+  const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';
+  while(s.length<n){const b=new Uint8Array(n*2);crypto.getRandomValues(b);for(const x of b){if(x<248&&s.length<n)s+=a[x%62]}}
+  return s;
+}
+function fsAdapter(){const pre='buildings/'+BID+'/';return{
+  doc:p=>({set:b=>FB.setDoc(FB.doc(FS,pre+p),b),delete:()=>FB.deleteDoc(FB.doc(FS,pre+p))}),
+  collection:c=>({onSnapshot:(next,err)=>FB.onSnapshot(FB.collection(FS,pre+c),q=>next({docs:q.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()}))}),err)})
 }}
+const AUTH_SCREENS=['login','signup','msg'];
 function screenOf(which){
-  $('authScreen').hidden=!['login','setup','msg'].includes(which);
+  $('authScreen').hidden=!AUTH_SCREENS.includes(which);
+  $('homeScreen').hidden=which!=='home';
   $('adminApp').hidden=which!=='admin';
   $('viewerApp').hidden=which!=='viewer';
-  $('aLogin').hidden=which!=='login';$('aSetup').hidden=which!=='setup';$('aMsg').hidden=which!=='msg';
+  $('aLogin').hidden=which!=='login';$('aSignup').hidden=which!=='signup';$('aMsg').hidden=which!=='msg';
+  $('aJoinNote').hidden=!(PENDING_JOIN&&(which==='login'||which==='signup'));
   $('aErr').textContent='';
-  if(['login','setup','msg'].includes(which))$('loading').style.display='none';
+  if(which!=='admin'&&which!=='viewer')$('loading').style.display='none';
 }
 function authMsg(title,text,withLogout){
-  stopWatch();screenOf('msg');$('aMsgTitle').textContent=title;$('aMsgText').textContent=text;
+  stopAll();screenOf('msg');$('aMsgTitle').textContent=title;$('aMsgText').textContent=text;
   $('aMsgBtn').innerHTML=withLogout?'<button class="btn" onclick="logout()">خروج و ورود با حساب دیگر</button>':'<button class="btn" onclick="location.reload()">دوباره امتحان کن</button>';
 }
 function authErr(e){
@@ -621,34 +693,49 @@ async function connect(){
   FBAPP=FB.initializeApp(cfg);AUTH=FB.getAuth(FBAPP);AUTH.languageCode='fa';FS=FB.getFirestore(FBAPP);
   FB.onAuthStateChanged(AUTH,onAuth);
 }
-async function onAuth(user){
-  if(settingUp)return;
-  stopWatch();if(usersUnsub){usersUnsub();usersUnsub=null}
-  ME=user;ROLE=null;
-  $('loading').style.display='';
-  let owner=null;
-  try{const o=await FB.getDoc(FB.doc(FS,'config/owner'));owner=o.exists()?o.data().uid:null}catch(e){authMsg('اتصال برقرار نشد',authErr(e));return}
-  OWNER=owner;
-  if(!user){screenOf(owner?'login':'setup');return}
-  let name=user.email;
-  try{
-    const r=await FB.getDoc(FB.doc(FS,'roles/'+user.uid));
-    if(r.exists()){ROLE=r.data().role;name=r.data().name||name}
-  }catch(e){if(owner!==user.uid&&e&&e.code!=='permission-denied'){authMsg('اتصال برقرار نشد',authErr(e));return}}
-  if(owner===user.uid)ROLE='admin';
-  if(ROLE!=='admin'&&ROLE!=='viewer'){authMsg('دسترسی ندارید','این حساب اجازه دیدن اطلاعات ساختمان را ندارد. با مدیر ساختمان تماس بگیرید.',true);return}
-  DB=fsAdapter();watch('meta');watch('months');
-  if(owner!==user.uid){
-    // if the main admin changes this account's access, apply it right away
-    const myRole=ROLE;
-    roleUnsub=FB.onSnapshot(FB.doc(FS,'roles/'+user.uid),d=>{const nr=d.exists()?d.data().role:null;if(nr!==myRole&&ME===user)onAuth(user)},()=>{});
-  }
-  if(ROLE==='admin'){
-    $('navUser').textContent=name;
-    usersUnsub=FB.onSnapshot(FB.collection(FS,'roles'),q=>{USERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{});
-  }else{$('vUser').textContent=name}
-  screenOf(ROLE);
+function stopBuilding(){
+  GEN++;
+  [memberUnsub,bldgUnsub,usersUnsub,invitesUnsub,...unsubs].forEach(u=>{if(u)try{u()}catch(e){}});
+  memberUnsub=bldgUnsub=usersUnsub=invitesUnsub=null;unsubs=[];
+  DB=null;remote={};synced={};ready={meta:false,months:false};loaded=false;pendingRemote=false;S=blank();
+  BID=null;BLDG=null;ROLE=null;USERS=[];INVITES=[];
+  try{closeDlg()}catch(e){}
+  const b=$('offbar');if(b)b.remove();
+  renderAll();renderInvites();
 }
+function stopAll(){stopBuilding();if(dirUnsub){try{dirUnsub()}catch(e){}dirUnsub=null}DIR={};dirReady=false}
+async function onAuth(user){
+  stopAll();ME=user||null;
+  if(!user){screenOf('login');return}
+  $('loading').style.display='';
+  $('hUser').textContent=user.email||'';
+  const me=user;
+  // the list of my buildings (a hint only; real access is checked on each building's member document)
+  dirUnsub=FB.onSnapshot(FB.collection(FS,'users/'+user.uid+'/buildings'),q=>{
+    if(ME!==me)return;
+    DIR={};q.docs.forEach(d=>{if(ID_RE.test(d.id))DIR[d.id]=d.data()});
+    renderHome();
+    if(!dirReady){dirReady=true;afterLogin(me)}
+  },e=>{
+    if(ME!==me||dirReady)return;
+    if(e&&e.code==='permission-denied')authMsg('نسخه جدید هنوز آماده نیست',RULES_MSG,true);
+    else authMsg('اتصال برقرار نشد',authErr(e));
+  });
+}
+async function afterLogin(me){
+  if(ME!==me)return;
+  if(PENDING_JOIN){
+    const j=PENDING_JOIN;PENDING_JOIN=null;cleanUrl();showHome();
+    const bid=await joinWith(j);
+    if(bid&&ME===me)openBuilding(bid);
+    return;
+  }
+  const last=LS.get('sakhteman.lastBid'),ids=Object.keys(DIR);
+  if(last&&DIR[last]){openBuilding(last);return}
+  if(ids.length===1){openBuilding(ids[0]);return}
+  showHome();
+}
+function cleanUrl(){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 async function login(){
   const email=$('liEmail').value.trim(),pass=$('liPass').value;
   if(!email||!pass){$('aErr').textContent='ایمیل و رمز را وارد کنید.';return}
@@ -660,62 +747,251 @@ async function forgot(){
   if(!email){$('aErr').textContent='اول ایمیل خود را در کادر ایمیل بنویسید.';return}
   try{await FB.sendPasswordResetEmail(AUTH,email);$('aErr').textContent='';say('اگر این ایمیل حساب داشته باشد، لینک تغییر رمز برایش فرستاده شد. پوشه اسپم را هم نگاه کنید.')}catch(e){$('aErr').textContent=authErr(e)}
 }
-async function setupOwner(){
+async function signup(){
   const name=$('suName').value.trim(),email=$('suEmail').value.trim(),pass=$('suPass').value;
   if(!name||!email){$('aErr').textContent='نام و ایمیل را وارد کنید.';return}
   if(pass.length<6){$('aErr').textContent='رمز باید حداقل ۶ حرف باشد.';return}
   if(pass!==$('suPass2').value){$('aErr').textContent='رمز و تکرار آن یکی نیستند.';return}
-  $('aErr').textContent='در حال ساخت حساب…';settingUp=true;
-  try{
-    const cred=await FB.createUserWithEmailAndPassword(AUTH,email,pass);
-    await FB.setDoc(FB.doc(FS,'config/owner'),{uid:cred.user.uid,created:Date.now()});
-    await FB.setDoc(FB.doc(FS,'roles/'+cred.user.uid),{role:'admin',name,email,created:Date.now()});
-    settingUp=false;onAuth(AUTH.currentUser);
-  }catch(e){settingUp=false;$('aErr').textContent=authErr(e);if(AUTH.currentUser)onAuth(AUTH.currentUser)}
+  LS.set(nameKey(email),name);
+  $('aErr').textContent='در حال ساخت حساب…';
+  try{await FB.createUserWithEmailAndPassword(AUTH,email,pass);$('suPass').value='';$('suPass2').value=''}catch(e){$('aErr').textContent=authErr(e)}
 }
-async function logout(){if(!AUTH){location.reload();return}try{closeDlg()}catch(e){}await FB.signOut(AUTH)}
+async function logout(){
+  if(!AUTH){location.reload();return}
+  if(saving)await saveQ;
+  try{closeDlg()}catch(e){}
+  await FB.signOut(AUTH);
+}
 
-/* ---------- users (admin) ---------- */
+/* ---------- my buildings (home) ---------- */
+function showHome(){stopBuilding();screenOf('home');renderHome();document.title='مدیریت ساختمان'}
+async function goHome(){if(saving){toast('در حال ذخیره…');await saveQ}showHome()}
+function renderHome(){
+  const ids=Object.keys(DIR).sort((a,b)=>(DIR[a].added||0)-(DIR[b].added||0));
+  $('bList').innerHTML=ids.length?ids.map(id=>`<button class="bitem" data-bid="${esc(id)}" onclick="openBuilding(this.dataset.bid)"><b>${esc(DIR[id].name||'ساختمان بدون نام')}</b><span class="roleb">${ROLE_LABEL[DIR[id].role]||'عضو'}</span></button>`).join('')
+    :`<div class="empty">هنوز عضو هیچ ساختمانی نیستید.<br>ساختمان خودتان را بسازید، یا اگر مدیر ساختمان برایتان لینک دعوت فرستاده، آن را باز کنید یا کدش را پایین وارد کنید.</div>`;
+}
+async function createBuilding(){
+  const name=$('nbName').value.trim().slice(0,200);
+  if(!name){say('نام ساختمان را بنویسید.');return}
+  if(busy||!ME)return;busy=true;
+  const me=ME,bid=randId(20),now=Date.now();
+  try{
+    await FB.setDoc(ref('buildings/'+bid),{name,ownerUid:me.uid,created:now});
+    await FB.setDoc(ref('buildings/'+bid+'/members/'+me.uid),{role:'admin',name:myName(),email:me.email||'',created:now});
+    await FB.setDoc(ref('users/'+me.uid+'/buildings/'+bid),{name,role:'admin',added:now});
+    try{await FB.setDoc(ref('buildings/'+bid+'/meta/settings'),{settings:Object.assign(blank().settings,{name})})}catch(e){}
+  }catch(e){busy=false;say(fsErr(e));return}
+  busy=false;if(ME!==me)return;
+  $('nbName').value='';toast('ساختمان «'+name+'» ساخته شد');
+  openBuilding(bid);
+}
+function parseJoin(t){
+  t=String(t||'').trim();
+  const m=t.match(/[?&]join=([^&#\s]+)/);
+  if(m){try{t=decodeURIComponent(m[1])}catch(e){t=m[1]}}
+  const k=t.trim().match(/^([A-Za-z0-9]{20})\.([A-Za-z0-9_-]{20,64})$/);
+  return k?{bid:k[1],code:k[2]}:null;
+}
+async function joinWith(text){
+  const j=parseJoin(text);
+  if(!j){say('کد دعوت درست نیست. لینک کامل یا کدی را که مدیر ساختمان فرستاده، بدون تغییر وارد کنید.');return null}
+  if(busy||!ME)return null;busy=true;
+  const me=ME,bid=j.bid,code=j.code,base='buildings/'+bid;
+  try{
+    const ms=await FB.getDoc(ref(base+'/members/'+me.uid));
+    const cur=ms.exists()?ms.data():null;
+    if(cur&&cur.role!=='admin'&&cur.role!=='viewer'){say('دسترسی شما به این ساختمان برداشته شده است. برای عضویت دوباره با مدیر ساختمان تماس بگیرید.');return null}
+    let role=cur&&cur.role;
+    if(!role){
+      const inv=await FB.getDoc(ref(base+'/invites/'+code));
+      if(!inv.exists()){say('این کد دعوت معتبر نیست یا مدیر ساختمان آن را باطل کرده است.');return null}
+      const iv=inv.data();
+      if(!(Number(iv.expires)>Date.now())){say('مهلت این کد دعوت تمام شده. از مدیر ساختمان بخواهید یک لینک دعوت تازه بفرستد.');return null}
+      if(iv.role!=='admin'&&iv.role!=='viewer'){say('این کد دعوت معتبر نیست.');return null}
+      role=iv.role;
+      await FB.setDoc(ref(base+'/members/'+me.uid),{role,name:myName(),email:me.email||'',created:Date.now(),inviteCode:code});
+    }
+    const bs=await FB.getDoc(ref(base));
+    const name=bs.exists()?String(bs.data().name||''):'';
+    await FB.setDoc(ref('users/'+me.uid+'/buildings/'+bid),{name,role,added:(DIR[bid]&&DIR[bid].added)||Date.now()});
+    toast(cur?'شما از قبل عضو این ساختمان هستید':'به ساختمان «'+name+'» پیوستید');
+    return ME===me?bid:null;
+  }catch(e){say(fsErr(e));return null}
+  finally{busy=false}
+}
+async function homeJoin(){const bid=await joinWith($('jnCode').value);if(bid){$('jnCode').value='';openBuilding(bid)}}
+async function lostAccess(bid,name){
+  if(LS.get('sakhteman.lastBid')===bid)LS.set('sakhteman.lastBid',null);
+  name=name||(DIR[bid]&&DIR[bid].name)||'این ساختمان';
+  if(!DIR[bid]){say('دسترسی شما به «'+name+'» برداشته شده است. اگر فکر می‌کنید اشتباهی شده، با مدیر ساختمان تماس بگیرید.');return}
+  if(!await ask('دسترسی شما به «'+name+'» برداشته شده است (یا این ساختمان دیگر در دسترس نیست). اگر فکر می‌کنید اشتباهی شده، با مدیر ساختمان تماس بگیرید.\nاین ساختمان از فهرست شما حذف شود؟',{yes:'حذف از فهرست'}))return;
+  try{await FB.deleteDoc(ref('users/'+ME.uid+'/buildings/'+bid));toast('از فهرست حذف شد')}catch(e){say(fsErr(e))}
+}
+
+/* ---------- opening a building ---------- */
+async function openBuilding(bid){
+  if(!ME||!ID_RE.test(bid||''))return;
+  const me=ME;
+  if(saving)await saveQ;
+  stopBuilding();
+  const gen=GEN;
+  $('loading').style.display='';
+  let m=null,b=null;
+  try{
+    // the member document is the only source of authority; the directory entry is just a hint
+    const ms=await FB.getDoc(ref('buildings/'+bid+'/members/'+me.uid));
+    m=ms.exists()?ms.data():null;
+    if(m&&(m.role==='admin'||m.role==='viewer')){const bs=await FB.getDoc(ref('buildings/'+bid));b=bs.exists()?bs.data():null}
+  }catch(e){
+    if(gen!==GEN||ME!==me)return;
+    showHome();say(e&&e.code==='permission-denied'?'این ساختمان باز نشد. '+RULES_MSG:authErr(e));return;
+  }
+  if(gen!==GEN||ME!==me)return;
+  if(!m||!b||(m.role!=='admin'&&m.role!=='viewer')){showHome();lostAccess(bid);return}
+  BID=bid;BLDG=b;ROLE=m.role;
+  LS.set('sakhteman.lastBid',bid);
+  const d=DIR[bid];
+  if(!d||d.role!==ROLE||d.name!==b.name)FB.setDoc(ref('users/'+me.uid+'/buildings/'+bid),{name:String(b.name||''),role:ROLE,added:(d&&d.added)||Date.now()}).catch(()=>{});
+  DB=fsAdapter();watch('meta');watch('months');
+  // role changes made by an admin apply right away
+  memberUnsub=FB.onSnapshot(ref('buildings/'+bid+'/members/'+me.uid),s=>{
+    if(gen!==GEN)return;
+    const r=s.exists()?s.data().role:null;
+    if(r===ROLE)return;
+    if(r==='admin'||r==='viewer'){openBuilding(bid);return}
+    const nm=bName();showHome();lostAccess(bid,nm);
+  },()=>{});
+  bldgUnsub=FB.onSnapshot(ref('buildings/'+bid),s=>{if(gen!==GEN||!s.exists())return;BLDG=s.data();renderUsers();renderBldgPanel()},()=>{});
+  if(ROLE==='admin'){
+    usersUnsub=FB.onSnapshot(FB.collection(FS,'buildings/'+bid+'/members'),q=>{if(gen!==GEN)return;USERS=q.docs.map(x=>({...x.data(),uid:x.id}));renderUsers();renderBldgPanel()},()=>{});
+    invitesUnsub=FB.onSnapshot(FB.collection(FS,'buildings/'+bid+'/invites'),q=>{if(gen!==GEN)return;INVITES=q.docs.map(x=>({...x.data(),code:x.id}));renderInvites()},()=>{});
+    $('navUser').textContent=m.name||me.email||'';
+  }else $('vUser').textContent=m.name||me.email||'';
+  renderBldgPanel();
+  screenOf(ROLE);
+}
+function bldgBody(over){
+  const b={name:String(BLDG.name||''),ownerUid:BLDG.ownerUid,created:BLDG.created};
+  return Object.assign(b,over);
+}
+function renderBldgPanel(){
+  const el=$('bldgPanel');if(!el)return;
+  if(!BLDG||!ME){el.innerHTML='';return}
+  if(BLDG.ownerUid===ME.uid){
+    const admins=USERS.filter(u=>u.role==='admin'&&u.uid!==ME.uid);
+    el.innerHTML=`<h3>مالکیت ساختمان</h3><p class="hint" style="margin:-6px 0 12px">شما مالک این ساختمان هستید. مالک را نمی‌شود حذف کرد یا دسترسی‌اش را تغییر داد. اگر می‌خواهید مدیریت ساختمان را به شخص دیگری بسپارید، مالکیت را به یکی از مدیرها منتقل کنید.</p>`+
+      (admins.length?`<div class="field"><label>مالک جدید</label><select id="trTo">${admins.map(u=>`<option value="${esc(u.uid)}">${esc(u.name||u.email)}</option>`).join('')}</select></div><button class="btn ghost" onclick="transferOwner()">انتقال مالکیت</button>`
+        :'<p class="hint">برای انتقال مالکیت، اول از بخش «کاربران» یک نفر را «مدیر» کنید.</p>');
+  }else el.innerHTML=`<h3>خروج از این ساختمان</h3><p class="hint" style="margin:-6px 0 12px">با خروج، این ساختمان از فهرست شما حذف می‌شود و دیگر اطلاعاتش را نمی‌بینید. اطلاعات ساختمان پاک نمی‌شود.</p><button class="btn danger" onclick="leaveBuilding()">خروج از این ساختمان</button>`;
+}
+async function transferOwner(){
+  const to=$('trTo')&&$('trTo').value,u=USERS.find(x=>x.uid===to&&x.role==='admin');
+  if(!u||!BLDG||BLDG.ownerUid!==ME.uid)return;
+  if(!await ask('مالکیت «'+bName()+'» به «'+(u.name||u.email)+'» منتقل شود؟\nشما همچنان مدیر می‌مانید ولی دیگر مالک نیستید؛ مالک جدید می‌تواند دسترسی شما را تغییر دهد و فقط خود او می‌تواند مالکیت را برگرداند.',{yes:'انتقال مالکیت'}))return;
+  try{await FB.setDoc(ref('buildings/'+BID),bldgBody({ownerUid:u.uid}));toast('مالکیت منتقل شد')}catch(e){say(fsErr(e))}
+}
+async function leaveBuilding(){
+  if(!BID||!BLDG||!ME||BLDG.ownerUid===ME.uid)return;
+  const nm=bName();
+  if(!await ask('از «'+nm+'» خارج می‌شوید؟\nبرای عضویت دوباره به لینک دعوت نیاز دارید.',{yes:'خروج از ساختمان'}))return;
+  const bid=BID,me=ME;
+  if(saving)await saveQ;
+  showHome();
+  try{
+    await FB.deleteDoc(ref('buildings/'+bid+'/members/'+me.uid));
+    await FB.deleteDoc(ref('users/'+me.uid+'/buildings/'+bid));
+    if(LS.get('sakhteman.lastBid')===bid)LS.set('sakhteman.lastBid',null);
+    toast('از ساختمان خارج شدید');
+  }catch(e){say(fsErr(e))}
+}
+
+/* ---------- users and invites (admin) ---------- */
 async function addUser(){
-  const name=$('uName').value.trim(),email=$('uEmail').value.trim(),pass=$('uPass').value.trim(),role=$('uRole').value;
+  const name=$('uName').value.trim().slice(0,200),email=$('uEmail').value.trim(),pass=$('uPass').value.trim(),role=$('uRole').value==='admin'?'admin':'viewer';
   if(!name||!email){say('نام و ایمیل را وارد کنید.');return}
   if(pass.length<6){say('رمز باید حداقل ۶ حرف باشد.');return}
+  if(!BID)return;
+  const bid=BID,bname=bName();
   const sec=FB.initializeApp(window.FIREBASE_CONFIG,'add-'+Date.now());
   try{
     const sa=FB.getAuth(sec);
     const cred=await FB.createUserWithEmailAndPassword(sa,email,pass);
-    await FB.setDoc(FB.doc(FS,'roles/'+cred.user.uid),{role,name,email,created:Date.now()});
+    const now=Date.now();
+    await FB.setDoc(FB.doc(FS,'buildings/'+bid+'/members/'+cred.user.uid),{role,name,email,created:now});
+    await FB.setDoc(FB.doc(FS,'users/'+cred.user.uid+'/buildings/'+bid),{name:bname,role,added:now});
     await FB.signOut(sa);
     $('uName').value='';$('uEmail').value='';$('uPass').value='';
     say('حساب ساخته شد.\nایمیل: '+email+'\nرمز: '+pass+'\nاین اطلاعات و لینک برنامه را برای '+name+' بفرستید.');
   }catch(e){
     if((e.code||'').includes('email-already-in-use')){
       const u=USERS.find(x=>(x.email||'').toLowerCase()===email.toLowerCase());
-      if(u){say('این ایمیل قبلاً در فهرست کاربران هست. از فهرست پایین، دسترسی‌اش را تغییر دهید.')}else say('با این ایمیل قبلاً حساب ساخته شده ولی در فهرست نیست. از یک ایمیل دیگر استفاده کنید.');
-    }else say(authErr(e));
+      if(u)say('این ایمیل قبلاً در فهرست کاربران همین ساختمان هست. از فهرست پایین، دسترسی‌اش را تغییر دهید.');
+      else say('با این ایمیل قبلاً حساب ساخته شده (مثلاً برای ساختمان دیگری). برای اضافه کردن این شخص، یک «لینک دعوت» بسازید و برایش بفرستید.');
+    }else say(fsErr(e));
   }finally{try{FB.deleteApp(sec)}catch(e){}}
 }
-const ROLE_LABEL={admin:'مدیر',viewer:'فقط مشاهده',disabled:'غیرفعال'};
 function renderUsers(){
   if(!$('usersList'))return;
-  const us=[...USERS].sort((a,b)=>(a.created||0)-(b.created||0));
+  const own=BLDG&&BLDG.ownerUid;
+  const us=[...USERS].sort((a,b)=>((a.role==='disabled')-(b.role==='disabled'))||((a.created||0)-(b.created||0)));
   $('usersList').innerHTML=us.length?`<table><thead><tr><th>نام</th><th>ایمیل</th><th>دسترسی</th><th></th></tr></thead><tbody>${us.map(u=>{
-    const self=ME&&u.uid===ME.uid,owner=u.uid===OWNER;
-    return `<tr><td>${esc(u.name)}${self?' <span class="roleb">شما</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.email)}</td>
-    <td>${owner?'<span class="roleb">مدیر اصلی</span>':self?`<span class="roleb">${ROLE_LABEL[u.role]||esc(u.role)}</span>`:`<select onchange="setRole('${u.uid}',this.value)" style="width:auto">${['viewer','admin','disabled'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`}</td>
-    <td><button class="link" onclick="resetFor('${esc(u.uid)}')">ارسال ایمیل تغییر رمز</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز کاربری ساخته نشده.</div>';
+    const self=ME&&u.uid===ME.uid,owner=u.uid===own,ctl=!self&&!owner,id=esc(u.uid),off=u.role==='disabled';
+    const roleCell=off?'<span class="tag debt">حذف‌شده</span>':owner?'<span class="roleb">مالک</span>':ctl?`<select data-uid="${id}" onchange="setRole(this.dataset.uid,this.value)" style="width:auto">${['viewer','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`:`<span class="roleb">${ROLE_LABEL[u.role]||esc(u.role)}</span>`;
+    const acts=off?(ctl?`<button class="link" data-uid="${id}" onclick="setRole(this.dataset.uid,'viewer')">فعال کردن دوباره</button>`:'')
+      :(u.email?`<button class="link" data-uid="${id}" onclick="resetFor(this.dataset.uid)">ارسال ایمیل تغییر رمز</button>`:'')+(ctl?`<button class="link del" data-uid="${id}" onclick="setRole(this.dataset.uid,'disabled')">حذف از ساختمان</button>`:'');
+    return `<tr${off?' style="opacity:.6"':''}><td>${esc(u.name)}${self?' <span class="roleb">شما</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${roleCell}</td><td>${acts}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">هنوز کاربری نیست.</div>';
 }
 async function setRole(uid,role){
   const u=USERS.find(x=>x.uid===uid);
-  if(!u||uid===OWNER||(ME&&uid===ME.uid)){renderUsers();return}
-  if(role==='disabled'&&!await ask('دسترسی '+(u?u.name:'')+' قطع شود؟ دیگر نمی‌تواند وارد برنامه شود.')){renderUsers();return}
-  const body=Object.fromEntries(Object.entries({...u,role}).filter(([k])=>k!=='uid'));
-  try{await FB.setDoc(FB.doc(FS,'roles/'+uid),body);toast('دسترسی تغییر کرد')}catch(e){say(authErr(e));renderUsers()}
+  if(!u||!BLDG||!ME||uid===BLDG.ownerUid||uid===ME.uid||!['admin','viewer','disabled'].includes(role)){renderUsers();return}
+  if(role==='disabled'&&!await ask('«'+(u.name||u.email)+'» از این ساختمان حذف شود؟\nدیگر نمی‌تواند اطلاعات این ساختمان را ببیند.',{yes:'حذف'})){renderUsers();return}
+  const body={role,name:String(u.name||''),email:String(u.email||''),created:u.created||Date.now()};
+  if(u.inviteCode)body.inviteCode=u.inviteCode;
+  const bid=BID,dref=ref('users/'+uid+'/buildings/'+bid);
+  try{
+    await FB.setDoc(ref('buildings/'+bid+'/members/'+uid),body);
+    if(role==='disabled')await FB.deleteDoc(dref).catch(()=>{});
+    else await FB.setDoc(dref,{name:bName(),role,added:Date.now()}).catch(()=>{});
+    toast(role==='disabled'?'از ساختمان حذف شد':'دسترسی تغییر کرد');
+  }catch(e){say(fsErr(e));renderUsers()}
 }
 async function resetFor(id){
   const u=USERS.find(x=>x.uid===id),email=u&&u.email;if(!email){say('ایمیل این کاربر ثبت نشده.');return}
   if(!await ask('لینک تغییر رمز به '+email+' فرستاده شود؟'))return;
   try{await FB.sendPasswordResetEmail(AUTH,email);toast('ایمیل فرستاده شد')}catch(e){say(authErr(e))}
+}
+const inviteRaw=code=>BID+'.'+code;
+const inviteLink=code=>SITE_URL+'?join='+inviteRaw(code);
+async function makeInvite(){
+  if(!BID||!ME)return;
+  const role=$('ivRole').value==='admin'?'admin':'viewer',days=Math.max(1,Math.min(31,+$('ivDays').value||7)),code=randId(24),now=Date.now();
+  if(role==='admin'&&!await ask('هر کس این لینک را داشته باشد «مدیر» این ساختمان می‌شود و می‌تواند همه اطلاعات را تغییر دهد. ادامه می‌دهید؟'))return;
+  try{await FB.setDoc(ref(bpath('invites/'+code)),{role,createdBy:ME.uid,created:now,expires:now+days*864e5});showInvite(code,role,now+days*864e5)}catch(e){say(fsErr(e))}
+}
+function showInvite(code,role,expires){
+  if(!role){const iv=INVITES.find(x=>x.code===code);if(!iv)return;role=iv.role;expires=iv.expires}
+  const link=inviteLink(code),raw=inviteRaw(code);
+  openDlg('لینک دعوت',`
+    <p style="margin-top:0">این لینک را برای شخص مورد نظر (مثلاً در واتس‌اپ یا پیامک) بفرستید. او لینک را باز می‌کند، حساب می‌سازد یا وارد می‌شود و با دسترسی «${ROLE_LABEL[role]}» عضو «${esc(bName())}» می‌شود.</p>
+    <div class="field"><label>لینک دعوت</label><input type="text" id="ivLink" readonly dir="ltr" value="${esc(link)}" onclick="this.select()"></div>
+    <div class="field"><label>یا این کد را در بخش «عضویت با کد دعوت» وارد کند</label><input type="text" id="ivCode" readonly dir="ltr" value="${esc(raw)}" onclick="this.select()"></div>
+    <div class="row" style="gap:8px"><button class="btn" onclick="copyText($('ivLink').value)">کپی لینک</button><button class="btn ghost" onclick="copyText($('ivCode').value)">کپی کد</button>${navigator.share?`<button class="btn ghost" onclick="shareInvite($('ivLink').value)">ارسال…</button>`:''}</div>
+    <p class="hint">این لینک تا ${faDate(expires)} برای چند نفر کار می‌کند. آن را فقط برای افراد مورد اعتماد بفرستید. هر وقت خواستید می‌توانید از فهرست لینک‌ها باطلش کنید.</p>`);
+}
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('کپی شد')).catch(()=>showCopy(t))}
+function shareInvite(link){navigator.share({title:'دعوت به '+bName(),text:'برای دیدن حساب ساختمان «'+bName()+'» این لینک را باز کنید:',url:link}).catch(()=>{})}
+function renderInvites(){
+  const el=$('invitesList');if(!el)return;
+  const now=Date.now(),list=[...INVITES].sort((a,b)=>(b.created||0)-(a.created||0));
+  el.innerHTML=list.length?`<table><thead><tr><th>دسترسی</th><th>ساخته‌شده</th><th>اعتبار</th><th></th></tr></thead><tbody>${list.map(iv=>{const live=Number(iv.expires)>now,c=esc(iv.code);
+    return `<tr${live?'':' style="opacity:.6"'}><td>${ROLE_LABEL[iv.role]||esc(iv.role)}</td><td class="num">${iv.created?faDate(iv.created):''}</td><td>${live?'تا '+faDate(iv.expires):'<span class="tag debt">منقضی‌شده</span>'}</td>
+    <td>${live?`<button class="link" data-code="${c}" onclick="showInvite(this.dataset.code)">نمایش لینک</button>`:''}<button class="link del" data-code="${c}" onclick="revokeInvite(this.dataset.code)">${live?'باطل کردن':'حذف'}</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">لینک دعوتی ساخته نشده.</div>';
+}
+async function revokeInvite(code){
+  const iv=INVITES.find(x=>x.code===code);if(!iv)return;
+  if(Number(iv.expires)>Date.now()&&!await ask('این لینک دعوت باطل شود؟ کسانی که قبلاً با آن عضو شده‌اند عضو می‌مانند.',{yes:'باطل کن'}))return;
+  try{await FB.deleteDoc(ref(bpath('invites/'+code)));toast('لینک باطل شد')}catch(e){say(fsErr(e))}
 }
 
 /* ---------- viewer panel ---------- */
@@ -819,7 +1095,7 @@ const picked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>unitById(i.
 function renderAll(){
   $('navTitle').innerHTML='مدیریت ساختمان<small>'+esc(S.settings.name)+'</small>';
   document.title='مدیریت ساختمان – '+S.settings.name;
-  renderDash();renderUnits();renderChargeList();renderExpenses();renderPayments();renderReport();renderSettings();renderUsers();
+  renderDash();renderUnits();renderChargeList();renderExpenses();renderPayments();renderReport();renderSettings();renderUsers();renderBldgPanel();
   if(ROLE==='viewer')renderViewer();
   const opts=periodsList().map(p=>`<option value="${p}">${perLabel(p)}</option>`).join('');
   ['exFilterP','pyFilterP'].forEach(id=>{const v=$(id).value;$(id).innerHTML='<option value="all">همه ماه‌ها</option>'+opts;if(v)$(id).value=v});
@@ -1096,7 +1372,11 @@ async function delIncome(id){if(!await ask('این ورودی حذف شود؟'))
 
 /* ---------- settings & backup ---------- */
 function saveSettings(){
-  S.settings.name=$('stName').value.trim()||'ساختمان من';
+  const nm=$('stName').value.trim().slice(0,200)||'ساختمان من';
+  S.settings.name=nm;
+  // keep the building's own name (shown in everyone's building list) in step
+  if(BID&&BLDG&&ME&&BLDG.name!==nm){const bid=BID,me=ME,role=ROLE,added=(DIR[bid]&&DIR[bid].added)||Date.now();
+    FB.setDoc(ref('buildings/'+bid),bldgBody({name:nm})).then(()=>FB.setDoc(ref('users/'+me.uid+'/buildings/'+bid),{name:nm,role,added})).catch(e=>say(fsErr(e)))}
   S.settings.opening=num($('stOpening').value);
   S.settings.round=+$('stRound').value;
   save();document.activeElement.blur();renderAll();toast('تنظیمات ذخیره شد');
@@ -1147,6 +1427,7 @@ async function resetAll(){
   addEventListener('online',net);addEventListener('offline',net);net();
   addEventListener('beforeunload',e=>{if(saving>0){e.preventDefault();e.returnValue=''}});
   chargePreview();
+  try{PENDING_JOIN=new URLSearchParams(location.search).get('join')}catch(e){}
   connect();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
 })();
