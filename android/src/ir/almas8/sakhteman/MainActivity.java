@@ -1,6 +1,8 @@
 package ir.almas8.sakhteman;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -92,7 +94,28 @@ public class MainActivity extends Activity {
             }
         });
         // برنامه تک‌صفحه‌ای است؛ همیشه صفحه اصلی را باز کن (restoreState گاهی صفحه سفید می‌دهد)
-        web.loadUrl(BASE + "index.html");
+        // اگر برنامه با لینک دعوت باز شده، کد دعوت به صفحه داده می‌شود (صفحه آن را از ?join= می‌خواند)
+        String join = joinOf(getIntent());
+        web.loadUrl(BASE + "index.html" + (join != null ? "?join=" + Uri.encode(join) : ""));
+    }
+
+    // کد دعوت از لینک https://qcsanatgostar-ai.github.io/modiriyat-shakhteman/?join=<bid>.<code>
+    static String joinOf(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null) return null;
+        try {
+            String j = i.getData().getQueryParameter("join");
+            if (j != null && j.matches("[A-Za-z0-9._-]{1,200}")) return j;
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String join = joinOf(i);
+        if (join != null && web != null)
+            web.evaluateJavascript("window.androidJoin&&androidJoin('" + join + "')", null);
     }
 
     static String mime(String p) {
@@ -153,6 +176,34 @@ public class MainActivity extends Activity {
         public void saveFile(final String name, final String data) {
             runOnUiThread(new Runnable() {
                 public void run() { doSave(name, data); }
+            });
+        }
+
+        // کپی متن (مثلاً لینک دعوت)؛ navigator.clipboard در WebView همیشه کار نمی‌کند
+        @JavascriptInterface
+        public void copy(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text == null ? "" : text));
+                }
+            });
+        }
+
+        // ارسال متن به برنامه‌های دیگر (واتس‌اپ، تلگرام، پیامک …)
+        @JavascriptInterface
+        public void share(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                        startActivity(Intent.createChooser(i, "ارسال لینک دعوت"));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "برنامه‌ای برای ارسال پیدا نشد", Toast.LENGTH_LONG).show();
+                    }
+                }
             });
         }
     }
